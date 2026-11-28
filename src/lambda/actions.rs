@@ -4,7 +4,7 @@
 
 use crate::lambda::{shell::AppState, term::Term};
 
-use color_eyre::eyre::Result;
+use color_eyre::eyre::{Result, bail};
 use log::warn;
 use std::fmt::{Display, Formatter, Result as FmtResult};
 
@@ -97,14 +97,50 @@ impl ShellCmd {
     }
 }
 
-pub fn action_define_term(_state: &mut AppState, args: &Vec<String>) -> Result<()> {
-    println!("Def Called on {:?}", args);
+pub fn action_define_term(state: &mut AppState, args: &Vec<String>) -> Result<()> {
+    if args.len() != 2 {
+        bail!(
+            "Exactly 2 arguments required for def, the name (a string) and the definition (a term)"
+        );
+    }
+
+    if args[0].len() > 1 {
+        bail!(
+            "The name parameter ({}) must be one character long",
+            args[0]
+        );
+    }
+
+    let name = args[0].to_string().chars().nth(0).unwrap();
+    if !name.is_ascii_uppercase() {
+        bail!("The name parameter ({name}) must be an uppercase alphabetic character");
+    }
+
+    let term = Term::parse(args[1].as_str())?;
+
+    state.dict.update_last(&term)?;
+    state.dict.insert(name, term)?;
+
+    Ok(())
+}
+
+pub fn action_print_term(state: &mut AppState, args: &Vec<String>) -> Result<()> {
+    if args.len() != 1 {
+        bail!("Exactly 1 arguments required for pprint, a term to print");
+    }
+    let term = Term::parse(args[0].as_str())?;
+
+    state.dict.update_last(&term)?;
+    println!("{term}");
+
     Ok(())
 }
 
 pub fn action_list_free(_state: &mut AppState, args: &Vec<String>) -> Result<()> {
+    if args.len() != 1 {
+        bail!("Exactly 1 arguments required for free, a term to list the free variables in");
+    }
     let term = Term::parse(args[0].as_str())?;
-    // println!("free Called on {}", term);
     let mut free = term.free();
     free.sort();
     let mut sep = "";
@@ -113,6 +149,69 @@ pub fn action_list_free(_state: &mut AppState, args: &Vec<String>) -> Result<()>
         sep = " ";
     }
     println!();
+
+    Ok(())
+}
+
+pub fn action_unfold_term(state: &mut AppState, args: &Vec<String>) -> Result<()> {
+    if args.len() != 2 {
+        bail!("Exactly 2 arguments required for free, a name to unfold and a term to unfold it in");
+    }
+
+    if args[0].len() > 1 {
+        bail!(
+            "The name parameter ({}) must be one character long",
+            args[0]
+        );
+    }
+
+    let name = args[0].to_string().chars().nth(0).unwrap();
+    if !name.is_ascii_uppercase() {
+        bail!("The name parameter ({name}) must be an uppercase alphabetic character");
+    }
+
+    let source = Term::parse(args[1].as_str())?;
+    let term = state.dict.lookup(name)?;
+
+    let new_term = source.replace(name, term)?;
+    println!("{new_term}");
+
+    state.dict.update_last(&Box::new(new_term))?;
+
+    Ok(())
+}
+
+pub fn action_unfold_all(state: &mut AppState, args: &Vec<String>) -> Result<()> {
+    if args.len() != 1 {
+        bail!(
+            "Exactly 1 argument required for unfold-all, a term to unfold the values in the dictionary from"
+        );
+    }
+
+    let source = Term::parse(args[0].as_str())?;
+
+    let new_term = source.replace_all(&state.dict)?;
+    println!("{new_term}");
+
+    state.dict.update_last(&Box::new(new_term))?;
+
+    Ok(())
+}
+
+pub fn action_beta_transform(state: &mut AppState, args: &Vec<String>) -> Result<()> {
+    if args.len() != 1 {
+        bail!(
+            "Exactly 1 argument required for unfold-all, a term to unfold the values in the dictionary from"
+        );
+    }
+
+    let term = Term::parse(args[0].as_str())?;
+
+    let new_term = term.beta_reduce()?;
+
+    println!("{new_term}");
+
+    state.dict.update_last(&Box::new(new_term))?;
 
     Ok(())
 }

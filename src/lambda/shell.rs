@@ -7,7 +7,10 @@ use color_eyre::eyre::{Result, bail};
 use std::io::{self, Write};
 
 use crate::lambda::{
-    actions::{ShellCmd, action_list_free},
+    actions::{
+        ShellCmd, action_beta_transform, action_define_term, action_list_free, action_print_term,
+        action_unfold_all, action_unfold_term,
+    },
     dictionary::Dictionary,
 };
 
@@ -141,8 +144,12 @@ fn parse_command_line(input: &str, _state: &AppState) -> Result<ShellCmd> {
         }
 
         match tokens[0].as_str() {
-            // "def" => Ok(ShellCmd::Action(action_define_term), CmdForm::from([ArgType::Value, ArgType::LTerm]))
+            "def" => Ok(ShellCmd::Action(action_define_term, args)),
             "free" => Ok(ShellCmd::Action(action_list_free, args)),
+            "pprint" => Ok(ShellCmd::Action(action_print_term, args)),
+            "unfold" => Ok(ShellCmd::Action(action_unfold_term, args)),
+            "unfold-all" => Ok(ShellCmd::Action(action_unfold_all, args)),
+            "beta" => Ok(ShellCmd::Action(action_beta_transform, args)),
             _ => Ok(ShellCmd::Error(format!("Unknown Command [{input}]"))),
         }
     }

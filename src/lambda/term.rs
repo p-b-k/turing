@@ -9,9 +9,11 @@ use std::{
 
 use color_eyre::eyre::{Result, bail};
 
+use crate::lambda::dictionary::Dictionary;
+
 const LAMBDA_CHAR: char = '\u{03bb}';
 
-#[derive(Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum Term {
     Var(char),
     Abs(char, Box<Term>),
@@ -35,19 +37,6 @@ pub fn _appl(t1: Box<Term>, t2: Box<Term>) -> Box<Term> {
     Box::new(Term::Appl(t1, t2))
 }
 
-// impl FromStr for Term {
-//     type Err = String;
-
-//     fn from_str(s: &str) -> Result<Self, Self::Err> {
-//         match parse(&String::from(s)) {
-//             Ok(t) => Ok(t),
-//             Err(e) => Err(e.to_string()),
-//         }
-
-//         // Err(format!("{}::{} Not Implemented", "FromStr", "from_str"))
-//     }
-// }
-
 #[derive(PartialEq, Debug, Clone)]
 enum Token {
     Dot,
@@ -56,6 +45,7 @@ enum Token {
     CParen,
     LChar(char),
     UChar(char),
+    Last,
 }
 
 impl Term {
@@ -77,6 +67,8 @@ impl Term {
                 tokens.push(Token::LChar(c));
             } else if c.is_ascii_uppercase() {
                 tokens.push(Token::UChar(c));
+            } else if c == '_' {
+                tokens.push(Token::Last);
             } else {
                 bail!("Invalid input character: {c:?}");
             }
@@ -189,6 +181,85 @@ impl Term {
             Term::Abs(v, t) => remove(*v, &t.free()),
             Term::Appl(l, r) => merge(&l.free(), &r.free()),
             Term::Name(_) => Vec::new(),
+        }
+    }
+
+    pub fn replace(&self, name: char, term: &Term) -> Result<Term> {
+        match self {
+            Term::Var(_) => Ok(self.clone()),
+            Term::Abs(c, t) => Ok(Term::Abs(*c, Box::new(t.replace(name, term)?))),
+            Term::Appl(l, r) => Ok(Term::Appl(
+                Box::new(l.replace(name, term)?),
+                Box::new(r.replace(name, term)?),
+            )),
+            Term::Name(c) => {
+                if *c == name {
+                    Ok(term.clone())
+                } else {
+                    Ok(self.clone())
+                }
+            }
+        }
+    }
+
+    pub fn replace_all(&self, dict: &Dictionary) -> Result<Term> {
+        match self {
+            Term::Var(_) => Ok(self.clone()),
+            Term::Abs(c, t) => Ok(Term::Abs(*c, Box::new(t.replace_all(dict)?))),
+            Term::Appl(l, r) => Ok(Term::Appl(
+                Box::new(l.replace_all(dict)?),
+                Box::new(r.replace_all(dict)?),
+            )),
+            Term::Name(c) => {
+                match dict.lookup(*c) {
+                    // TODO
+                    Ok(t) => Ok(*t.clone()),
+                    Err(e) => {
+                        bail!("{e}")
+                    }
+                }
+            }
+        }
+    }
+
+    pub fn beta_reduce(&self) -> Result<Term> {
+        // debug!("beta_reduce: {self}");
+        match self {
+            Term::Var(c) => Ok(Term::Var(*c)),
+            Term::Name(c) => Ok(Term::Name(*c)),
+            Term::Abs(c, t) => Ok(Term::Abs(*c, Box::new(t.beta_reduce()?))),
+            Term::Appl(l, r) => match l.as_ref() {
+                Term::Abs(c, t) => t.replace_var(*c, r.as_ref()),
+                _ => Ok(Term::Appl(
+                    Box::new(l.beta_reduce()?),
+                    Box::new(r.beta_reduce()?),
+                )),
+            },
+        }
+    }
+
+    pub fn replace_var(&self, ch: char, term: &Term) -> Result<Term> {
+        // debug!("replace_var: {ch} with {term} in {self}");
+        match self {
+            Term::Var(c) => {
+                if *c == ch {
+                    Ok(term.clone())
+                } else {
+                    Ok(Term::Var(*c))
+                }
+            }
+            Term::Name(c) => Ok(Term::Name(*c)),
+            Term::Abs(c, t) => {
+                if *c == ch {
+                    Ok(term.clone())
+                } else {
+                    Ok(Term::Abs(*c, Box::new(t.replace_var(ch, term)?)))
+                }
+            }
+            Term::Appl(l, r) => Ok(Term::Appl(
+                Box::new(l.replace_var(ch, term)?),
+                Box::new(r.replace_var(ch, term)?),
+            )),
         }
     }
 }

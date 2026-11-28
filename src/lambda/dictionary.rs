@@ -61,6 +61,11 @@ impl Dictionary {
             Err(e) => bail!("{e}"),
         }
     }
+
+    pub fn update_last(&mut self, term: &Box<Term>) -> Result<()> {
+        self.map.insert('_', term.clone());
+        Ok(())
+    }
 }
 
 #[cfg(test)]
