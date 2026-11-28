@@ -45,7 +45,7 @@ enum Token {
     CParen,
     LChar(char),
     UChar(char),
-    Last,
+    // Last,
 }
 
 impl Term {
@@ -68,7 +68,8 @@ impl Term {
             } else if c.is_ascii_uppercase() {
                 tokens.push(Token::UChar(c));
             } else if c == '_' {
-                tokens.push(Token::Last);
+                // tokens.push(Token::Last);
+                tokens.push(Token::UChar(c));
             } else {
                 bail!("Invalid input character: {c:?}");
             }
@@ -223,7 +224,7 @@ impl Term {
     }
 
     pub fn beta_reduce(&self) -> Result<Term> {
-        // debug!("beta_reduce: {self}");
+        // eprintln!("beta_reduce: {self}");
         match self {
             Term::Var(c) => Ok(Term::Var(*c)),
             Term::Name(c) => Ok(Term::Name(*c)),
@@ -239,7 +240,7 @@ impl Term {
     }
 
     pub fn replace_var(&self, ch: char, term: &Term) -> Result<Term> {
-        // debug!("replace_var: {ch} with {term} in {self}");
+        // eprintln!("replace_var: {ch} with {term} in {self}");
         match self {
             Term::Var(c) => {
                 if *c == ch {
@@ -260,6 +261,49 @@ impl Term {
                 Box::new(l.replace_var(ch, term)?),
                 Box::new(r.replace_var(ch, term)?),
             )),
+        }
+    }
+
+    pub fn replace_name(&self, ch: char, term: &Term) -> Result<Term> {
+        // eprintln!("replace_name: {ch} with {term} in {self}");
+        match self {
+            Term::Var(c) => Ok(Term::Var(*c)),
+            Term::Name(c) => {
+                if *c == ch {
+                    Ok(term.clone())
+                } else {
+                    Ok(Term::Name(*c))
+                }
+            }
+            Term::Abs(c, t) => {
+                if *c == ch {
+                    Ok(term.clone())
+                } else {
+                    Ok(Term::Abs(*c, Box::new(t.replace_name(ch, term)?)))
+                }
+            }
+            Term::Appl(l, r) => Ok(Term::Appl(
+                Box::new(l.replace_name(ch, term)?),
+                Box::new(r.replace_name(ch, term)?),
+            )),
+        }
+    }
+
+    pub fn clone_clean_name(&self, ch: char) -> Result<Term> {
+        match self {
+            Term::Var(c) => Ok(Term::Var(*c)),
+            Term::Abs(c, t) => Ok(Term::Abs(*c, Box::new(t.clone_clean_name(ch)?))),
+            Term::Appl(l, r) => Ok(Term::Appl(
+                Box::new(l.clone_clean_name(ch)?),
+                Box::new(r.clone_clean_name(ch)?),
+            )),
+            Term::Name(c) => {
+                if *c == ch {
+                    bail!("The last term identifier (_) is undefined")
+                } else {
+                    Ok(Term::Name(*c))
+                }
+            }
         }
     }
 }

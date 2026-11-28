@@ -97,6 +97,22 @@ impl ShellCmd {
     }
 }
 
+pub fn resolve(input: &str, state: &AppState) -> Result<Term> {
+    // eprintln!("resolve: input = {input}");
+    let term = Term::parse(input)?.as_ref().clone();
+    // eprintln!("resolve: term = {term}");
+
+    if state.dict.defined('_') {
+        // eprintln!("resolve: last term IS defined");
+        let new_term = term.replace_name('_', state.dict.lookup('_')?.as_ref())?;
+        // eprintln!("new_term = {new_term}");
+        Ok(new_term)
+    } else {
+        // eprintln!("resolve: last term is NOT defined");
+        Ok(term.clone())
+    }
+}
+
 pub fn action_define_term(state: &mut AppState, args: &Vec<String>) -> Result<()> {
     if args.len() != 2 {
         bail!(
@@ -128,19 +144,20 @@ pub fn action_print_term(state: &mut AppState, args: &Vec<String>) -> Result<()>
     if args.len() != 1 {
         bail!("Exactly 1 arguments required for pprint, a term to print");
     }
-    let term = Term::parse(args[0].as_str())?;
+    let term = resolve(args[0].as_str(), state)?;
 
-    state.dict.update_last(&term)?;
     println!("{term}");
 
+    state.dict.update_last(&Box::new(term))?;
     Ok(())
 }
 
-pub fn action_list_free(_state: &mut AppState, args: &Vec<String>) -> Result<()> {
+pub fn action_list_free(state: &mut AppState, args: &Vec<String>) -> Result<()> {
     if args.len() != 1 {
         bail!("Exactly 1 arguments required for free, a term to list the free variables in");
     }
-    let term = Term::parse(args[0].as_str())?;
+
+    let term = resolve(args[0].as_str(), state)?;
     let mut free = term.free();
     free.sort();
     let mut sep = "";
@@ -170,7 +187,8 @@ pub fn action_unfold_term(state: &mut AppState, args: &Vec<String>) -> Result<()
         bail!("The name parameter ({name}) must be an uppercase alphabetic character");
     }
 
-    let source = Term::parse(args[1].as_str())?;
+    let source = resolve(args[1].as_str(), state)?;
+    // let source = Term::parse(args[1].as_str())?;
     let term = state.dict.lookup(name)?;
 
     let new_term = source.replace(name, term)?;
@@ -188,7 +206,8 @@ pub fn action_unfold_all(state: &mut AppState, args: &Vec<String>) -> Result<()>
         );
     }
 
-    let source = Term::parse(args[0].as_str())?;
+    // let source = Term::parse(args[0].as_str())?;
+    let source = resolve(args[0].as_str(), state)?;
 
     let new_term = source.replace_all(&state.dict)?;
     println!("{new_term}");
@@ -205,7 +224,8 @@ pub fn action_beta_transform(state: &mut AppState, args: &Vec<String>) -> Result
         );
     }
 
-    let term = Term::parse(args[0].as_str())?;
+    // let term = Term::parse(args[0].as_str())?;
+    let term = resolve(args[0].as_str(), state)?;
 
     let new_term = term.beta_reduce()?;
 

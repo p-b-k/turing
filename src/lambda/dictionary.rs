@@ -66,6 +66,10 @@ impl Dictionary {
         self.map.insert('_', term.clone());
         Ok(())
     }
+
+    pub fn defined(&self, name: char) -> bool {
+        self.map.contains_key(&name)
+    }
 }
 
 #[cfg(test)]
