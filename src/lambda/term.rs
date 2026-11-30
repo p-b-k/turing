@@ -18,7 +18,7 @@ pub enum Term {
     Var(char),
     Abs(char, Box<Term>),
     Appl(Box<Term>, Box<Term>),
-    Name(char),
+    Name(char, bool),
 }
 
 pub fn _var(c: char) -> Box<Term> {
@@ -26,7 +26,11 @@ pub fn _var(c: char) -> Box<Term> {
 }
 
 pub fn _name(c: char) -> Box<Term> {
-    Box::new(Term::Name(c))
+    Box::new(Term::Name(c, false))
+}
+
+pub fn _name_plus(c: char, b: bool) -> Box<Term> {
+    Box::new(Term::Name(c, b))
 }
 
 pub fn _abs(c: char, t: Box<Term>) -> Box<Term> {
@@ -45,11 +49,12 @@ enum Token {
     CParen,
     LChar(char),
     UChar(char),
+    DeRef,
     // Last,
 }
 
 impl Term {
-    pub fn parse(input: &str) -> Result<Box<Term>> {
+    fn tokenize(input: &str) -> Result<Vec<Token>> {
         let mut tokens: Vec<Token> = Vec::new();
 
         for c in input.chars() {
@@ -67,6 +72,8 @@ impl Term {
                 tokens.push(Token::LChar(c));
             } else if c.is_ascii_uppercase() {
                 tokens.push(Token::UChar(c));
+            } else if c == '$' {
+                tokens.push(Token::DeRef);
             } else if c == '_' {
                 // tokens.push(Token::Last);
                 tokens.push(Token::UChar(c));
@@ -74,6 +81,12 @@ impl Term {
                 bail!("Invalid input character: {c:?}");
             }
         }
+
+        Ok(tokens)
+    }
+
+    pub fn parse(input: &str) -> Result<Box<Term>> {
+        let tokens = Term::tokenize(input)?;
 
         parse_term(&mut tokens.iter())
     }
@@ -91,7 +104,7 @@ impl Term {
             Term::Var(x) => {
                 output.push(*x);
             }
-            Term::Name(x) => {
+            Term::Name(x, _) => {
                 output.push(*x);
             }
             Term::Appl(left, right) => {
@@ -99,7 +112,7 @@ impl Term {
                     Term::Var(c) => {
                         output.push(*c);
                     }
-                    Term::Name(c) => {
+                    Term::Name(c, _) => {
                         output.push(*c);
                     }
                     Term::Appl(_, _) => {
@@ -115,7 +128,7 @@ impl Term {
                     Term::Var(c) => {
                         output.push(*c);
                     }
-                    Term::Name(c) => {
+                    Term::Name(c, _) => {
                         output.push(*c);
                     }
                     Term::Appl(_, _) => {
@@ -150,7 +163,7 @@ impl Term {
             Term::Var(x) => {
                 output.push(*x);
             }
-            Term::Name(x) => {
+            Term::Name(x, _) => {
                 output.push(*x);
             }
             Term::Appl(left, right) => {
@@ -181,7 +194,7 @@ impl Term {
             Term::Var(c) => Vec::from([*c]),
             Term::Abs(v, t) => remove(*v, &t.free()),
             Term::Appl(l, r) => merge(&l.free(), &r.free()),
-            Term::Name(_) => Vec::new(),
+            Term::Name(_, _) => Vec::new(),
         }
     }
 
@@ -193,7 +206,7 @@ impl Term {
                 Box::new(l.replace(name, term)?),
                 Box::new(r.replace(name, term)?),
             )),
-            Term::Name(c) => {
+            Term::Name(c, _) => {
                 if *c == name {
                     Ok(term.clone())
                 } else {
@@ -211,7 +224,7 @@ impl Term {
                 Box::new(l.replace_all(dict)?),
                 Box::new(r.replace_all(dict)?),
             )),
-            Term::Name(c) => {
+            Term::Name(c, _) => {
                 match dict.lookup(*c) {
                     // TODO
                     Ok(t) => Ok(*t.clone()),
@@ -227,7 +240,7 @@ impl Term {
         // eprintln!("beta_reduce: {self}");
         match self {
             Term::Var(c) => Ok(Term::Var(*c)),
-            Term::Name(c) => Ok(Term::Name(*c)),
+            Term::Name(c, b) => Ok(Term::Name(*c, *b)),
             Term::Abs(c, t) => Ok(Term::Abs(*c, Box::new(t.beta_reduce()?))),
             Term::Appl(l, r) => match l.as_ref() {
                 Term::Abs(c, t) => t.replace_var(*c, r.as_ref()),
@@ -249,7 +262,7 @@ impl Term {
                     Ok(Term::Var(*c))
                 }
             }
-            Term::Name(c) => Ok(Term::Name(*c)),
+            Term::Name(c, b) => Ok(Term::Name(*c, *b)),
             Term::Abs(c, t) => {
                 if *c == ch {
                     Ok(term.clone())
@@ -268,11 +281,11 @@ impl Term {
         // eprintln!("replace_name: {ch} with {term} in {self}");
         match self {
             Term::Var(c) => Ok(Term::Var(*c)),
-            Term::Name(c) => {
+            Term::Name(c, b) => {
                 if *c == ch {
                     Ok(term.clone())
                 } else {
-                    Ok(Term::Name(*c))
+                    Ok(Term::Name(*c, *b))
                 }
             }
             Term::Abs(c, t) => {
@@ -297,11 +310,11 @@ impl Term {
                 Box::new(l.clone_clean_name(ch)?),
                 Box::new(r.clone_clean_name(ch)?),
             )),
-            Term::Name(c) => {
+            Term::Name(c, b) => {
                 if *c == ch {
                     bail!("The last term identifier (_) is undefined")
                 } else {
-                    Ok(Term::Name(*c))
+                    Ok(Term::Name(*c, *b))
                 }
             }
         }
@@ -336,22 +349,32 @@ pub fn merge(target: &Vec<char>, source: &Vec<char>) -> Vec<char> {
 }
 
 fn parse_term(mut tstream: &mut Iter<'_, Token>) -> Result<Box<Term>> {
-    // debug!("{:20}: Calling", "parse_term");
+    // eprintln!("{:20}: Calling", "parse_term");
     let mut term: Option<Box<Term>> = Option::None;
+    let mut deref_next = false;
 
     loop {
         let next_token = tstream.next();
-        // debug!("{:20}: next = {next_token:?}", "parse_term");
+        // eprintln!("{:20}: next = {next_token:?}", "parse_term");
 
         match next_token {
-            Option::None => break,
+            Option::None => {
+                if deref_next {
+                    bail!("parse error, unexpected '$'")
+                } else {
+                    break;
+                }
+            }
             Option::Some(t) => match t {
                 Token::Dot => {
                     bail!("parse error, unexpected '.'");
                 }
                 Token::Lambda => {
+                    if deref_next {
+                        bail!("Unexpected lambda after '$'");
+                    }
                     let abs = parse_abs(&mut tstream, true)?;
-                    // debug!( "{:20}: parse_sub_term, parse_abs returned {:?}", "parse_term", abs );
+                    // eprintln!( "{:20}: parse_sub_term, parse_abs returned {:?}", "parse_term", abs );
 
                     if let Option::Some(old_term) = term {
                         term = Some(_appl(old_term, abs));
@@ -360,6 +383,10 @@ fn parse_term(mut tstream: &mut Iter<'_, Token>) -> Result<Box<Term>> {
                     }
                 }
                 Token::OParen => {
+                    if deref_next {
+                        bail!("Unexpected '(' after '$'");
+                    }
+
                     let sub_term = parse_sub_term(&mut tstream)?;
 
                     if let Option::Some(old_term) = term {
@@ -372,6 +399,10 @@ fn parse_term(mut tstream: &mut Iter<'_, Token>) -> Result<Box<Term>> {
                     bail!("parse error, unexpected ')'");
                 }
                 Token::LChar(c) => {
+                    if deref_next {
+                        bail!("Unexpected variable after '$'");
+                    }
+
                     let var = _var(*c);
 
                     if let Option::Some(old_term) = term {
@@ -381,7 +412,8 @@ fn parse_term(mut tstream: &mut Iter<'_, Token>) -> Result<Box<Term>> {
                     }
                 }
                 Token::UChar(c) => {
-                    let name = _name(*c);
+                    let name = _name_plus(*c, deref_next);
+                    deref_next = false;
 
                     if let Option::Some(old_term) = term {
                         term = Some(_appl(old_term, name));
@@ -389,6 +421,7 @@ fn parse_term(mut tstream: &mut Iter<'_, Token>) -> Result<Box<Term>> {
                         term = Some(name);
                     }
                 }
+                Token::DeRef => deref_next = true,
             },
         }
     }
@@ -434,6 +467,7 @@ fn parse_abs(tstream: &mut Iter<'_, Token>, top: bool) -> Result<Box<Term>> {
 fn parse_sub_term(mut tstream: &mut Iter<'_, Token>) -> Result<Box<Term>> {
     // debug!("{:20}: Calling", "parse_sub_term");
     let mut term: Option<Box<Term>> = Option::None;
+    let mut deref_next = false;
 
     loop {
         // debug!("{:20}: Top of loop", "parse_sub_term");
@@ -447,6 +481,10 @@ fn parse_sub_term(mut tstream: &mut Iter<'_, Token>) -> Result<Box<Term>> {
                     bail!("parse error, unexpected '.'");
                 }
                 Token::Lambda => {
+                    if deref_next {
+                        bail!("Unexpected lambda after '$'");
+                    }
+
                     let abs = parse_abs(&mut tstream, false)?;
                     // debug!("{:20}: parse_abs returned {:?}", "parse_sub_term", abs);
 
@@ -459,6 +497,10 @@ fn parse_sub_term(mut tstream: &mut Iter<'_, Token>) -> Result<Box<Term>> {
                     break;
                 }
                 Token::OParen => {
+                    if deref_next {
+                        bail!("Unexpected '(' after '$'");
+                    }
+
                     let sub_term = parse_sub_term(&mut tstream)?;
 
                     if let Option::Some(old_term) = term {
@@ -468,10 +510,18 @@ fn parse_sub_term(mut tstream: &mut Iter<'_, Token>) -> Result<Box<Term>> {
                     }
                 }
                 Token::CParen => {
+                    if deref_next {
+                        bail!("Unexpected lambda after '$'");
+                    }
+
                     // debug!( "{:20}: Close Parenthesis, expecting to close sub expression", "parse_sub_term" );
                     break;
                 }
                 Token::LChar(c) => {
+                    if deref_next {
+                        bail!("Unexpected variable after '$'");
+                    }
+
                     let var = _var(*c);
 
                     if let Option::Some(old_term) = term {
@@ -481,7 +531,8 @@ fn parse_sub_term(mut tstream: &mut Iter<'_, Token>) -> Result<Box<Term>> {
                     }
                 }
                 Token::UChar(c) => {
-                    let name = _name(*c);
+                    let name = _name_plus(*c, deref_next);
+                    deref_next = false;
 
                     if let Option::Some(old_term) = term {
                         term = Some(_appl(old_term, name));
@@ -489,6 +540,7 @@ fn parse_sub_term(mut tstream: &mut Iter<'_, Token>) -> Result<Box<Term>> {
                         term = Some(name);
                     }
                 }
+                Token::DeRef => deref_next = true,
             },
         }
 
