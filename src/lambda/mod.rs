@@ -1,4 +1,5 @@
 pub mod actions;
 pub mod dictionary;
+pub mod path;
 pub mod shell;
 pub mod term;
