@@ -11,7 +11,7 @@ use color_eyre::eyre::{Result, bail};
 
 use crate::lambda::dictionary::Dictionary;
 
-const LAMBDA_CHAR: char = '\u{03bb}';
+pub const LAMBDA_CHAR: char = '\u{03bb}';
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Term {
