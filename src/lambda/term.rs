@@ -630,7 +630,7 @@ mod tests {
         let term = Term::parse(&input).unwrap();
         println!("term  = {term}");
         println!("also  = {}", term.explicit_print());
-        assert_eq!(_appl(_appl(_var('x'), _name('N')), _var('y')), term);
+        assert_eq!(_abs('x', _appl(_var('x'), _abs('y', _var('y')))), term);
         println!();
 
         // Force failure to see output
