@@ -43,36 +43,43 @@ impl LPath {
     }
 
     pub fn parse(input: &str) -> Result<Box<LPath>> {
-        let mut path = Box::new(LPath::End);
-        let mut start: usize = 0;
+        if input.len() == 0 {
+            Ok(Box::new(LPath::End))
+        } else {
+            let mut path = Box::new(LPath::End);
 
-        let mut rev = input.chars().rev();
+            let mut rev = input.chars().rev();
 
-        if input.len() > 0 && rev.nth(0).unwrap() == 'v' {
-            path = Box::new(LPath::Var);
-            start = 1;
-        }
+            let initial = rev.nth(0).unwrap();
 
-        // for c in rev.len()
-        while start < input.len() {
-            let c = rev.nth(start).unwrap();
-            match c {
-                'v' => bail!("v only be the final element in a path"),
+            match initial {
+                'v' => path = Box::new(LPath::Var),
                 'l' => path = Box::new(LPath::Left(path)),
                 'r' => path = Box::new(LPath::Right(path)),
                 'b' => path = Box::new(LPath::Body(path)),
                 _ => bail!(
-                    "LPath::parse, unexpected input {c:?}, only accepts l, r, v or b (for left, right, variable and body)"
+                    "LPath::parse, unexpected input {initial:?}, only accepts l, r, v or b (for left, right, variable and body)"
                 ),
             }
-        }
 
-        Ok(path)
+            while let Option::Some(c) = rev.next() {
+                match c {
+                    'v' => bail!("v only be the final element in a path"),
+                    'l' => path = Box::new(LPath::Left(path)),
+                    'r' => path = Box::new(LPath::Right(path)),
+                    'b' => path = Box::new(LPath::Body(path)),
+                    _ => bail!(
+                        "LPath::parse, unexpected input {c:?}, only accepts l, r or b (for left, right, variable and body)"
+                    ),
+                }
+            }
+
+            Ok(path)
+        }
     }
 }
 
-const PATH_TARGET: char = '@';
-// const PATH_LAMBDA: char = '\\';
+const PATH_TARGET: char = '\u{1f536}';
 const PATH_LAMBDA: char = LAMBDA_CHAR;
 
 fn as_string(path: &LPath) -> String {
@@ -80,7 +87,11 @@ fn as_string(path: &LPath) -> String {
         LPath::End => format!("{PATH_TARGET}"),
         LPath::Var => format!("{PATH_LAMBDA}{PATH_TARGET}._"),
         LPath::Body(n) => format!("{PATH_LAMBDA}{}", as_string(n.as_ref())),
-        LPath::Left(n) => format!("({}_)", as_string(n.as_ref())),
+        LPath::Left(n) => match n.as_ref() {
+            LPath::Var => format!("(({})_)", as_string(n.as_ref())),
+            LPath::Body(_) => format!("(({})_)", as_string(n.as_ref())),
+            _ => format!("({}_)", as_string(n.as_ref())),
+        },
         LPath::Right(n) => format!("(_{})", as_string(n.as_ref())),
     }
 }
@@ -97,13 +108,30 @@ mod tests {
 
     #[test]
     fn test_path_parser() -> Result<()> {
-        let path1 = LPath::parse("llr")?;
-
+        println!("test_path_parser: calling 1");
+        let path = LPath::parse("llr")?;
+        println!("test_path_parser: path = {path}");
         assert_eq!(
             &LPath::Left(Box::new(LPath::Left(Box::new(LPath::Right(Box::new(
                 LPath::End
             )))))),
-            path1.as_ref()
+            path.as_ref()
+        );
+
+        println!("test_path_parser: calling 2");
+        let path = LPath::parse("llv")?;
+        println!("test_path_parser: path = {path}");
+        assert_eq!(
+            &LPath::Left(Box::new(LPath::Left(Box::new(LPath::Var)))),
+            path.as_ref()
+        );
+
+        println!("test_path_parser: calling 3");
+        let path = LPath::parse("lbv")?;
+        println!("test_path_parser: path = {path}");
+        assert_eq!(
+            &LPath::Left(Box::new(LPath::Body(Box::new(LPath::Var)))),
+            path.as_ref()
         );
 
         Ok(())
