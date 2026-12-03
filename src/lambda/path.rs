@@ -4,7 +4,7 @@
 
 use color_eyre::eyre::{Result, bail};
 
-use crate::lambda::term::{LAMBDA_CHAR, Term};
+use crate::lambda::term::{_abs, _appl, _var, LAMBDA_CHAR, Term};
 
 use std::fmt::{Display, Formatter, Result as FmtResult};
 
@@ -19,6 +19,7 @@ pub enum LPath {
 
 impl LPath {
     pub fn extract(&self, term: &Term) -> Result<Term> {
+        println!("extract: term = {term}");
         match self {
             Self::End => match term {
                 _ => Ok(term.clone()),
@@ -117,6 +118,22 @@ mod tests {
             )))))),
             path.as_ref()
         );
+        assert_eq!(format!("{path}"), format!("(((_{PATH_TARGET})_)_)"));
+        let term = Term::parse("axbc")?;
+        println!("test_path_parser: term = {term}");
+        assert_eq!(_var('x').as_ref(), &path.extract(term.as_ref())?);
+        let term = Term::parse("ax(xy)c")?;
+        println!("test_path_parser: term = {term}");
+        assert_eq!(_var('x').as_ref(), &path.extract(term.as_ref())?);
+        let term = Term::parse("(\\x.yxz)x(xy)c")?;
+        println!("test_path_parser: term = {term}");
+        assert_eq!(_var('x').as_ref(), &path.extract(term.as_ref())?);
+        let term = Term::parse("(\\x.yxz)(\\z.yz)(xy)c")?;
+        println!("test_path_parser: term = {term}");
+        assert_eq!(
+            _abs('z', _appl(_var('y'), _var('z'))).as_ref(),
+            &path.extract(term.as_ref())?
+        );
 
         println!("test_path_parser: calling 2");
         let path = LPath::parse("llv")?;
@@ -125,6 +142,10 @@ mod tests {
             &LPath::Left(Box::new(LPath::Left(Box::new(LPath::Var)))),
             path.as_ref()
         );
+        assert_eq!(
+            format!("{path}"),
+            format!("((({PATH_LAMBDA}{PATH_TARGET}._)_)_)")
+        );
 
         println!("test_path_parser: calling 3");
         let path = LPath::parse("lbv")?;
@@ -132,6 +153,10 @@ mod tests {
         assert_eq!(
             &LPath::Left(Box::new(LPath::Body(Box::new(LPath::Var)))),
             path.as_ref()
+        );
+        assert_eq!(
+            format!("{path}"),
+            format!("(({PATH_LAMBDA}{PATH_LAMBDA}{PATH_TARGET}._)_)")
         );
 
         Ok(())
