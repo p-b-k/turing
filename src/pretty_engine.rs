@@ -94,8 +94,8 @@ fn print_state<L, S>(
     let state_id = format!("{}", machine.state);
 
     let new_state = match &engine.last_state {
-        Some(c) => c != &machine.state.clone(),
-        None => false,
+        Option::Some(c) => c != &machine.state.clone(),
+        Option::None => false,
     };
 
     let width: usize = engine.max_state_len;
@@ -128,8 +128,8 @@ fn print_state<L, S>(
     print!("{} ", status.pad_to_width(width));
 
     let (lb, ub) = match tape.bounds {
-        Some(x) => x,
-        None => (0, 0),
+        Option::Some(x) => x,
+        Option::None => (0, 0),
     };
 
     let l = if machine.position < lb {
@@ -147,8 +147,8 @@ fn print_state<L, S>(
     for i in l..h {
         let is_pos = i == machine.position;
         let char_to_print = match tape.get(&i) {
-            Some(c) => c.clone(),
-            None => BLANK_CHAR,
+            Option::Some(c) => c.clone(),
+            Option::None => BLANK_CHAR,
         };
 
         if is_pos {

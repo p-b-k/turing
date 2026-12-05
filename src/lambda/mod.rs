@@ -3,3 +3,4 @@ pub mod dictionary;
 pub mod path;
 pub mod shell;
 pub mod term;
+pub mod tui;
