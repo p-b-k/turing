@@ -4,7 +4,7 @@
 
 use color_eyre::eyre::{Result, bail};
 
-use crate::lambda::term::{_abs, _appl, _var, LAMBDA_CHAR, Term};
+use crate::lambda::term::{LAMBDA_CHAR, Term};
 
 use std::fmt::{Display, Formatter, Result as FmtResult};
 
@@ -106,12 +106,14 @@ impl Display for LPath {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::lambda::term::{_abs, _appl, _var, Term};
+    use color_eyre::eyre::Result;
 
     #[test]
     fn test_path_parser() -> Result<()> {
         println!("test_path_parser: calling 1");
         let path = LPath::parse("llr")?;
-        println!("test_path_parser: path = {path}");
+        println!("test_path_parser: spec = llr, path = {path}");
         assert_eq!(
             &LPath::Left(Box::new(LPath::Left(Box::new(LPath::Right(Box::new(
                 LPath::End
@@ -137,7 +139,7 @@ mod tests {
 
         println!("test_path_parser: calling 2");
         let path = LPath::parse("llv")?;
-        println!("test_path_parser: path = {path}");
+        println!("test_path_parser: spec = llv, path = {path}");
         assert_eq!(
             &LPath::Left(Box::new(LPath::Left(Box::new(LPath::Var)))),
             path.as_ref()
@@ -147,7 +149,7 @@ mod tests {
             format!("((({PATH_LAMBDA}{PATH_TARGET}._)_)_)")
         );
 
-        println!("test_path_parser: calling 3");
+        println!("test_path_parser: spec = lbv, calling 3");
         let path = LPath::parse("lbv")?;
         println!("test_path_parser: path = {path}");
         assert_eq!(
@@ -159,6 +161,7 @@ mod tests {
             format!("(({PATH_LAMBDA}{PATH_LAMBDA}{PATH_TARGET}._)_)")
         );
 
+        // bail!("Forcing Failure")
         Ok(())
     }
 }
