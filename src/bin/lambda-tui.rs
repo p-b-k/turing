@@ -73,7 +73,7 @@ fn render(frame: &mut Frame, state: &AppState) {
             );
 
             // The option menu on the left first ...
-            render_menu_box(frame, &menu_box);
+            render_menu_box(&state, frame, &menu_box);
 
             // ... Then the control panel depending on what menu item is selected
             render_control_box(frame, &ctl_box);

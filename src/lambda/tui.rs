@@ -6,8 +6,8 @@ use color_eyre::eyre::{Result, bail};
 use ratatui::{
     Frame,
     layout::Rect,
-    style::Color,
-    widgets::{Block, Borders, Padding, Paragraph},
+    style::{Color, Style},
+    widgets::{Block, Borders, List, Padding, Paragraph},
 };
 
 use crate::lambda::{path::LPath, term::Term};
@@ -27,15 +27,24 @@ pub struct AppConfig {
 impl AppConfig {
     pub fn default() -> AppConfig {
         AppConfig {
-            main_bg: Color::Rgb(73, 0, 21),
-            main_fg: Color::LightYellow,
+            main_bg: Color::Rgb(43, 0, 21),
+            main_fg: Color::Rgb(255, 225, 155),
         }
     }
 }
 
 #[derive(Debug)]
+pub enum Selection {
+    None,
+    Dict,
+    Free(bool, Option<(FreeVar, Option<LPath>)>),
+    Beta(bool, Option<LPath>),
+}
+
+#[derive(Debug)]
 pub struct AppState {
     pub cfg: AppConfig,
+    pub select: Selection,
     pub term: Option<Term>,
     pub free_vars: Vec<FreeVar>,
     pub betas: Vec<LPath>,
@@ -45,6 +54,7 @@ impl AppState {
     pub fn new() -> AppState {
         AppState {
             cfg: AppConfig::default(),
+            select: Selection::None,
             term: None,
             free_vars: Vec::new(),
             betas: Vec::new(),
@@ -64,6 +74,7 @@ impl AppState {
         };
         AppState {
             cfg: AppConfig::default(),
+            select: Selection::None,
             term: Some(Term::parse("(\\x.xy)a").unwrap().as_ref().clone()),
             free_vars: Vec::from([free_var_y, free_var_a]),
             betas: Vec::from([LPath::End]),
@@ -126,15 +137,22 @@ pub fn walk_betas(_term: &Term, _vec: &mut Vec<LPath>) -> Result<()> {
     bail!("walk_betas: not implemented")
 }
 
-pub fn render_menu_box(frame: &mut Frame, rect: &Rect) {
-    let out_line = Block::default()
-        .borders(Borders::TOP | Borders::BOTTOM | Borders::LEFT | Borders::RIGHT)
-        .padding(Padding::left(1));
+const MENU_ARROW: &str = "\u{1f449} ";
 
-    frame.render_widget(
-        Paragraph::new("Menu Area").left_aligned().block(out_line),
-        *rect,
-    );
+pub fn render_menu_box(state: &AppState, frame: &mut Frame, rect: &Rect) {
+    let menu_items = list_available_menu_items(state);
+    let outline = Block::default()
+        .borders(Borders::ALL)
+        .title("Menu")
+        .padding(Padding::left(1));
+    let highlight = Style::default().bg(Color::LightBlue).fg(Color::Black);
+
+    let list = List::new(menu_items)
+        .block(outline)
+        .highlight_symbol(MENU_ARROW)
+        .highlight_style(highlight);
+
+    frame.render_widget(&list, *rect);
 }
 
 pub fn render_control_box(frame: &mut Frame, rect: &Rect) {
@@ -146,4 +164,13 @@ pub fn render_control_box(frame: &mut Frame, rect: &Rect) {
         Paragraph::new("Info Area").left_aligned().block(border),
         *rect,
     );
+}
+
+fn list_available_menu_items<'a>(_state: &AppState) -> Vec<String> {
+    let mut vec = Vec::new();
+
+    vec.push("Hello".to_string());
+    vec.push("World".to_string());
+
+    vec
 }
