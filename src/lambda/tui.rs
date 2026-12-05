@@ -7,7 +7,7 @@ use ratatui::{
     Frame,
     layout::Rect,
     style::{Color, Style},
-    widgets::{Block, Borders, List, Padding, Paragraph},
+    widgets::{Block, Borders, List, ListState, Padding, Paragraph},
 };
 
 use crate::lambda::{path::LPath, term::Term};
@@ -145,14 +145,16 @@ pub fn render_menu_box(state: &AppState, frame: &mut Frame, rect: &Rect) {
         .borders(Borders::ALL)
         .title("Menu")
         .padding(Padding::left(1));
-    let highlight = Style::default().bg(Color::LightBlue).fg(Color::Black);
+    let highlight = Style::default().fg(Color::LightGreen);
+    let mut list_state = ListState::default();
+    list_state.select(Some(0));
 
     let list = List::new(menu_items)
         .block(outline)
         .highlight_symbol(MENU_ARROW)
         .highlight_style(highlight);
 
-    frame.render_widget(&list, *rect);
+    frame.render_stateful_widget(&list, *rect, &mut list_state);
 }
 
 pub fn render_control_box(frame: &mut Frame, rect: &Rect) {
