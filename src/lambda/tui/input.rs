@@ -9,10 +9,10 @@ use crate::lambda::tui::state::{AppState, InputMode};
 
 pub fn handle_keypress(key: &KeyEvent, state: &mut AppState) -> Result<()> {
     match &mut state.mode {
-        InputMode::Term => {
+        InputMode::Term(_, _) => {
             match key.code {
                 // TODO
-                _ => state.mode = InputMode::Exit,
+                _ => state.mode = InputMode::Menu,
             }
         }
         InputMode::Menu => {
@@ -23,6 +23,16 @@ pub fn handle_keypress(key: &KeyEvent, state: &mut AppState) -> Result<()> {
                 KeyCode::Char('k') => state.move_up(1),
                 KeyCode::Char(':') => state.mode = InputMode::Cmd("".to_string(), 0),
                 KeyCode::Char(' ') => state.toggle_menu_open_action(),
+                KeyCode::Char('t') => match &state.term {
+                    Option::None => {
+                        state.mode = InputMode::Term(String::new(), 0);
+                    }
+                    Option::Some(term) => {
+                        let term_string = format!("{term}");
+                        let len = term_string.len();
+                        state.mode = InputMode::Term(term_string, len);
+                    }
+                },
                 _ => {
                     // Ignore any other output
                 }

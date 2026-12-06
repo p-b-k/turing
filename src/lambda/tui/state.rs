@@ -25,7 +25,7 @@ pub struct FreeVar {
 #[derive(Debug, Clone, PartialEq)]
 pub enum InputMode {
     Exit,
-    Term,
+    Term(String, usize),
     Cmd(String, usize),
     Menu,
 }
