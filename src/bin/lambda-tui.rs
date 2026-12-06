@@ -6,7 +6,7 @@ use ratatui::{
     DefaultTerminal, Frame,
     layout::{Constraint, Direction, Layout},
     style::Style,
-    widgets::{Block, Padding, Paragraph},
+    widgets::{Block, Paragraph},
 };
 
 use turing::lambda::tui::{
@@ -15,6 +15,7 @@ use turing::lambda::tui::{
     menucontrol::render_menu_box,
     outputcontrol::render_control_box,
     state::{AppState, InputMode},
+    termeditor::render_term_window,
 };
 
 fn main() -> color_eyre::Result<()> {
@@ -30,7 +31,7 @@ fn app(terminal: &mut DefaultTerminal) -> std::io::Result<()> {
 
     while state.mode != InputMode::Exit {
         terminal.draw(|frame| {
-            render(frame, &state);
+            render(frame, &mut state);
         })?;
 
         match crossterm::event::read() {
@@ -55,14 +56,12 @@ fn app(terminal: &mut DefaultTerminal) -> std::io::Result<()> {
     Ok(())
 }
 
-fn render(frame: &mut Frame, state: &AppState) {
+fn render(frame: &mut Frame, state: &mut AppState) {
     match &state.term {
         Option::None => {
             frame.render_widget(Paragraph::new("No Term Defined").centered(), frame.area());
         }
-        Option::Some(t) => {
-            let term = format!("{t}");
-
+        Option::Some(_term) => {
             let [term_box, main_box, cmdstat_box] = Layout::default()
                 .direction(Direction::Vertical)
                 .constraints([
@@ -80,12 +79,13 @@ fn render(frame: &mut Frame, state: &AppState) {
             // Render term and command/status boxes ---------------------------------------------------
 
             // Render term
-            frame.render_widget(
-                Paragraph::new(term)
-                    .centered()
-                    .block(Block::default().padding(Padding::top(1))),
-                term_box,
-            );
+            // frame.render_widget(
+            //     Paragraph::new(term)
+            //         .centered()
+            //         .block(Block::default().padding(Padding::top(1))),
+            //     term_box,
+            // );
+            render_term_window(state, frame, &term_box);
 
             // Render Status
             render_cmdstat_box(&state, frame, &cmdstat_box);

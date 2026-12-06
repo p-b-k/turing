@@ -5,14 +5,27 @@
 use color_eyre::eyre::{Result, bail};
 use crossterm::event::{KeyCode, KeyEvent};
 
-use crate::lambda::tui::state::{AppState, InputMode};
+use crate::lambda::tui::{
+    logs::LogLevel,
+    state::{AppState, InputMode},
+};
 
 pub fn handle_keypress(key: &KeyEvent, state: &mut AppState) -> Result<()> {
     match &mut state.mode {
         InputMode::Term(_, _) => {
             match key.code {
+                KeyCode::Enter => {
+                    state.log(LogLevel::Info, format!("Exiting term editor"));
+                    state.mode = InputMode::Menu
+                }
                 // TODO
-                _ => state.mode = InputMode::Menu,
+                _ => {
+                    // Do Nothing
+                    state.log(
+                        LogLevel::Info,
+                        format!("Pressed {} in term editor", key.code),
+                    )
+                }
             }
         }
         InputMode::Menu => {

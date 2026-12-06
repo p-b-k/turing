@@ -12,7 +12,7 @@ use crate::lambda::tui::{menucontrol::MenuItem, state::AppState};
 
 pub fn render_control_box(state: &AppState, frame: &mut Frame, rect: &Rect) {
     match state.current_menu_item() {
-        MenuItem::Logs => render_control_box_default(state, frame, rect),
+        MenuItem::Logs => render_logs(state, frame, rect),
         _ => render_control_box_default(state, frame, rect),
     }
 }
