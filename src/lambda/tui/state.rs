@@ -172,6 +172,7 @@ impl AppState {
                         format!("Before Vars: vopen = {}", self.vopen),
                     );
                     self.vopen = !self.vopen;
+                    self.menu = list_available_menu_items(self);
                     self.log(
                         LogLevel::Info,
                         format!("After Vars: vopen = {}", self.vopen),
@@ -183,6 +184,7 @@ impl AppState {
                         format!("Before Betas: bopen = {}", self.bopen),
                     );
                     self.bopen = !self.bopen;
+                    self.menu = list_available_menu_items(self);
                     self.log(
                         LogLevel::Info,
                         format!("After Betas: bopen = {}", self.bopen),
@@ -201,6 +203,14 @@ impl AppState {
             time: SystemTime::now(),
             msg: msg,
         });
+    }
+
+    pub fn current_menu_item(&self) -> &MenuItem {
+        if self.selected < self.menu.len() {
+            &self.menu[self.selected]
+        } else {
+            &self.menu[self.menu.len() - 1]
+        }
     }
 }
 

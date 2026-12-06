@@ -8,7 +8,24 @@ use ratatui::{
     widgets::{Block, Borders, Padding, Paragraph},
 };
 
-pub fn render_control_box(frame: &mut Frame, rect: &Rect) {
+use crate::lambda::tui::{menucontrol::MenuItem, state::AppState};
+
+pub fn render_control_box(state: &AppState, frame: &mut Frame, rect: &Rect) {
+    match state.current_menu_item() {
+        MenuItem::Logs => render_control_box_default(state, frame, rect),
+        _ => render_control_box_default(state, frame, rect),
+    }
+}
+
+pub fn render_logs(_state: &AppState, frame: &mut Frame, rect: &Rect) {
+    let border = Block::default()
+        .borders(Borders::TOP | Borders::BOTTOM | Borders::LEFT)
+        .padding(Padding::left(1));
+
+    frame.render_widget(Paragraph::new("Loggs").left_aligned().block(border), *rect);
+}
+
+pub fn render_control_box_default(_: &AppState, frame: &mut Frame, rect: &Rect) {
     let border = Block::default()
         .borders(Borders::TOP | Borders::BOTTOM | Borders::LEFT)
         .padding(Padding::left(1));

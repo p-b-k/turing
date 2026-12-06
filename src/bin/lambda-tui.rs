@@ -101,7 +101,7 @@ fn render(frame: &mut Frame, state: &AppState) {
             render_menu_box(&state, frame, &menu_box);
 
             // ... Then the control panel depending on what menu item is selected
-            render_control_box(frame, &ctl_box);
+            render_control_box(&state, frame, &ctl_box);
         }
     }
 }

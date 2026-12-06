@@ -13,6 +13,7 @@ use ratatui::{
 
 use crate::lambda::{
     path::LPath,
+    term::Term,
     tui::{
         logs::{LogEntry, LogLevel},
         state::{AppState, FreeVar},
@@ -40,14 +41,29 @@ impl MenuItem {
             Self::Logs => "Logs".to_string(),
             Self::Vars => {
                 let open = if state.vopen { '\u{2796}' } else { '\u{2795}' };
-                format!("{open} Free Variables {}", state.free_vars.len())
+                format!("{open} Free Variables ({})", state.free_vars.len())
             }
             Self::Var(v) => format!("  {}", v.var),
             Self::Betas => {
                 let open = if state.bopen { '\u{2796}' } else { '\u{2795}' };
-                format!("{open} Betas {}", state.betas.len())
+                format!("{open} Betas ({})", state.betas.len())
             }
-            Self::Beta(p) => format!("  {}", p),
+            Self::Beta(path) => {
+                if let Some(term) = &state.term {
+                    if let Ok(Term::Appl(abs, _)) = path.extract(term) {
+                        match abs.as_ref() {
+                            Term::Abs(q, _) => format!("  {q}"),
+                            _ => format!(
+                                "Expected Application whose first term is an Abstraction, instead first term is {abs}"
+                            ),
+                        }
+                    } else {
+                        format!("Failed to extract {path} from {term}")
+                    }
+                } else {
+                    format!("Can't get here")
+                }
+            }
         }
     }
 }
