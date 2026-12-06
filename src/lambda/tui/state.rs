@@ -1,18 +1,26 @@
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-// Data and logic to support tui lambda calc maniulation
+// Application State
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-use color_eyre::eyre::{Result, bail};
-use crossterm::event::{KeyCode, KeyEvent};
-use ratatui::{
-    Frame,
-    layout::Rect,
-    style::{Color, Style},
-    widgets::{Block, Borders, List, ListState, Padding, Paragraph},
-};
 use std::time::SystemTime;
 
-use crate::lambda::{path::LPath, term::Term};
+use color_eyre::eyre::{Result, bail};
+use ratatui::style::Color;
+
+use crate::lambda::{
+    path::LPath,
+    term::Term,
+    tui::{
+        logs::{LogEntry, LogLevel},
+        menucontrol::{MenuItem, list_available_menu_items},
+    },
+};
+
+#[derive(Debug, Clone)]
+pub struct FreeVar {
+    pub var: char,
+    pub paths: Vec<LPath>,
+}
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum InputMode {
@@ -21,42 +29,6 @@ pub enum InputMode {
     Cmd(String, usize),
     Menu,
 }
-
-#[derive(Debug, Clone)]
-pub struct FreeVar {
-    pub var: char,
-    pub paths: Vec<LPath>,
-}
-
-#[derive(Debug, Clone)]
-pub enum MenuItem {
-    Dict,
-    Hist,
-    Vars,
-    Var(FreeVar),
-    Betas,
-    Beta(LPath),
-}
-
-impl MenuItem {
-    pub fn to_string(&self, state: &AppState) -> String {
-        match self {
-            Self::Dict => "Dictionary".to_string(),
-            Self::Hist => "History".to_string(),
-            Self::Vars => {
-                let open = if state.vopen { '\u{2796}' } else { '\u{2795}' };
-                format!("{open} Free Variables")
-            }
-            Self::Var(v) => format!("  {}", v.var),
-            Self::Betas => {
-                let open = if state.bopen { '\u{2796}' } else { '\u{2795}' };
-                format!("{open} Betas")
-            }
-            Self::Beta(p) => format!("  {}", p),
-        }
-    }
-}
-
 #[derive(Debug)]
 pub struct AppConfig {
     pub main_bg: Color,
@@ -72,21 +44,6 @@ impl AppConfig {
             menu_hl: Color::LightGreen,
         }
     }
-}
-
-#[derive(Debug, PartialEq, Clone)]
-pub enum LogLevel {
-    Error,
-    Warn,
-    Debug,
-    Info,
-}
-
-#[derive(Debug, PartialEq, Clone)]
-pub struct LogEntry {
-    level: LogLevel,
-    time: SystemTime,
-    msg: String,
 }
 
 #[derive(Debug)]
@@ -118,7 +75,7 @@ impl AppState {
             logs: Vec::new(),
         };
 
-        state.menu = list_available_menu_items(&state);
+        state.menu = list_available_menu_items(&mut state);
 
         state
     }
@@ -149,7 +106,7 @@ impl AppState {
             logs: Vec::new(),
         };
 
-        state.menu = list_available_menu_items(&state);
+        state.menu = list_available_menu_items(&mut state);
 
         state
     }
@@ -269,128 +226,4 @@ pub fn get_betas(term: &Term) -> Result<Vec<LPath>> {
 
 pub fn walk_betas(_term: &Term, _vec: &mut Vec<LPath>) -> Result<()> {
     bail!("walk_betas: not implemented")
-}
-
-const MENU_ARROW: &str = "\u{1f449} ";
-
-pub fn render_menu_box(state: &AppState, frame: &mut Frame, rect: &Rect) {
-    let outline = Block::default()
-        .borders(Borders::ALL)
-        .title("Menu")
-        .padding(Padding::left(1));
-    let highlight = Style::default().fg(state.cfg.menu_hl);
-    let mut list_state = ListState::default();
-    list_state.select(Some(state.selected));
-
-    let mut menu_items: Vec<String> = Vec::new();
-
-    for x in &state.menu {
-        menu_items.push(x.to_string(state));
-    }
-
-    let list = List::new(menu_items)
-        .block(outline)
-        .highlight_symbol(MENU_ARROW)
-        .highlight_style(highlight);
-
-    frame.render_stateful_widget(&list, *rect, &mut list_state);
-}
-
-pub fn render_control_box(frame: &mut Frame, rect: &Rect) {
-    let border = Block::default()
-        .borders(Borders::TOP | Borders::BOTTOM | Borders::LEFT)
-        .padding(Padding::left(1));
-
-    frame.render_widget(
-        Paragraph::new("Info Area").left_aligned().block(border),
-        *rect,
-    );
-}
-
-const START_INFO: &str = "Type':help' for help";
-
-pub fn render_cmdstat_box(state: &AppState, frame: &mut Frame, rect: &Rect) {
-    match &state.mode {
-        InputMode::Cmd(sofar, idx) => {
-            let cmd_line = get_command_line_content(sofar, *idx);
-            frame.render_widget(Paragraph::new(cmd_line.as_str()), *rect);
-        }
-        _ => {
-            if state.logs.len() == 0 {
-                frame.render_widget(Paragraph::new(START_INFO), *rect);
-            } else {
-                let entry = &state.logs[state.logs.len() - 1];
-                frame.render_widget(Paragraph::new(entry.msg.clone()), *rect);
-            }
-        }
-    }
-}
-
-fn get_command_line_content(sofar: &String, idx: usize) -> String {
-    let body = if idx >= sofar.len() {
-        format!("{sofar}_")
-    } else {
-        format!("{}{}{}", &sofar[0..idx], "*", &sofar[idx..])
-    };
-
-    let prompt = "=> ";
-    format!("{prompt} {body}")
-}
-
-fn list_available_menu_items<'a>(state: &AppState) -> Vec<MenuItem> {
-    let mut vec = Vec::new();
-
-    vec.push(MenuItem::Dict);
-    vec.push(MenuItem::Hist);
-
-    vec.push(MenuItem::Vars);
-    if state.vopen {
-        for v in &state.free_vars {
-            vec.push(MenuItem::Var(v.clone()));
-        }
-    }
-
-    vec.push(MenuItem::Betas);
-    if state.bopen {
-        for b in &state.betas {
-            vec.push(MenuItem::Beta(b.clone()));
-        }
-    }
-
-    vec
-}
-
-pub fn handle_keypress(key: &KeyEvent, state: &mut AppState) -> Result<()> {
-    match &mut state.mode {
-        InputMode::Term => {
-            match key.code {
-                // TODO
-                _ => state.mode = InputMode::Exit,
-            }
-        }
-        InputMode::Menu => {
-            // TODO
-            match key.code {
-                KeyCode::Char('q') => state.mode = InputMode::Exit,
-                KeyCode::Char('j') => state.move_down(1),
-                KeyCode::Char('k') => state.move_up(1),
-                KeyCode::Char(':') => state.mode = InputMode::Cmd("".to_string(), 0),
-                KeyCode::Char(' ') => state.toggle_menu_open_action(),
-                _ => {
-                    // Ignore any other output
-                }
-            }
-        }
-        InputMode::Cmd(_sofar, _idx) => {
-            match key.code {
-                // TODO
-                _ => state.mode = InputMode::Exit,
-            }
-        }
-        InputMode::Exit => {
-            bail!("Can't get here -- input in Exit mode")
-        }
-    }
-
-    Ok(())
 }

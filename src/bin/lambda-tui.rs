@@ -10,7 +10,11 @@ use ratatui::{
 };
 
 use turing::lambda::tui::{
-    AppState, InputMode, handle_keypress, render_cmdstat_box, render_control_box, render_menu_box,
+    cmdeditor::render_cmdstat_box,
+    input::handle_keypress,
+    menucontrol::render_menu_box,
+    outputcontrol::render_control_box,
+    state::{AppState, InputMode},
 };
 
 fn main() -> color_eyre::Result<()> {
