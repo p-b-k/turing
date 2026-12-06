@@ -1,0 +1,43 @@
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+// Input Controller
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+use color_eyre::eyre::{Result, bail};
+use crossterm::event::{KeyCode, KeyEvent};
+
+use crate::lambda::tui::state::{AppState, InputMode};
+
+pub fn handle_keypress(key: &KeyEvent, state: &mut AppState) -> Result<()> {
+    match &mut state.mode {
+        InputMode::Term => {
+            match key.code {
+                // TODO
+                _ => state.mode = InputMode::Exit,
+            }
+        }
+        InputMode::Menu => {
+            // TODO
+            match key.code {
+                KeyCode::Char('q') => state.mode = InputMode::Exit,
+                KeyCode::Char('j') => state.move_down(1),
+                KeyCode::Char('k') => state.move_up(1),
+                KeyCode::Char(':') => state.mode = InputMode::Cmd("".to_string(), 0),
+                KeyCode::Char(' ') => state.toggle_menu_open_action(),
+                _ => {
+                    // Ignore any other output
+                }
+            }
+        }
+        InputMode::Cmd(_sofar, _idx) => {
+            match key.code {
+                // TODO
+                _ => state.mode = InputMode::Exit,
+            }
+        }
+        InputMode::Exit => {
+            bail!("Can't get here -- input in Exit mode")
+        }
+    }
+
+    Ok(())
+}
