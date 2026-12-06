@@ -6,10 +6,12 @@ use ratatui::{
     DefaultTerminal, Frame,
     layout::{Constraint, Direction, Layout},
     style::Style,
-    widgets::{Block, Paragraph},
+    widgets::{Block, Padding, Paragraph},
 };
 
-use turing::lambda::tui::{AppState, render_control_box, render_menu_box};
+use turing::lambda::tui::{
+    AppState, InputMode, handle_keypress, render_cmdstat_box, render_control_box, render_menu_box,
+};
 
 fn main() -> color_eyre::Result<()> {
     color_eyre::install()?;
@@ -20,20 +22,34 @@ fn main() -> color_eyre::Result<()> {
 }
 
 fn app(terminal: &mut DefaultTerminal) -> std::io::Result<()> {
-    let state = AppState::demo();
+    let mut state = AppState::demo();
 
-    loop {
+    while state.mode != InputMode::Exit {
         terminal.draw(|frame| {
             render(frame, &state);
         })?;
 
-        if crossterm::event::read()?.is_key_press() {
-            break Ok(());
+        match crossterm::event::read() {
+            Ok(event) => {
+                match event.as_key_event() {
+                    Option::Some(ke) => {
+                        if let Err(_e) = handle_keypress(&ke, &mut state) {
+                            // Log somehow
+                        }
+                    }
+                    Option::None => {
+                        // No Nothing
+                    }
+                }
+            }
+            Err(_e) => {
+                // Log Somehow
+            }
         }
     }
-}
 
-const START_INFO: &str = "Type':help' for help";
+    Ok(())
+}
 
 fn render(frame: &mut Frame, state: &AppState) {
     match &state.term {
@@ -46,7 +62,7 @@ fn render(frame: &mut Frame, state: &AppState) {
             let [term_box, main_box, cmdstat_box] = Layout::default()
                 .direction(Direction::Vertical)
                 .constraints([
-                    Constraint::Length(1),
+                    Constraint::Length(3),
                     Constraint::Fill(1),
                     Constraint::Length(1),
                 ])
@@ -60,10 +76,15 @@ fn render(frame: &mut Frame, state: &AppState) {
             // Render term and command/status boxes ---------------------------------------------------
 
             // Render term
-            frame.render_widget(Paragraph::new(term).centered(), term_box);
+            frame.render_widget(
+                Paragraph::new(term)
+                    .centered()
+                    .block(Block::default().padding(Padding::top(1))),
+                term_box,
+            );
 
             // Render Status
-            frame.render_widget(Paragraph::new(START_INFO), cmdstat_box);
+            render_cmdstat_box(&state, frame, &cmdstat_box);
 
             // Render Main Area -----------------------------------------------------------------------
             frame.render_widget(
