@@ -5,7 +5,7 @@
 use ratatui::{
     Frame,
     layout::Rect,
-    widgets::{Block, Padding, Paragraph},
+    widgets::{Block, Padding, Borders, Paragraph},
 };
 
 use crate::lambda::tui::state::{AppState, InputMode};
@@ -35,7 +35,7 @@ pub fn render_term_window(state: &AppState, frame: &mut Frame, rect: &Rect) {
             frame.render_widget(
                 Paragraph::new(format!("{sofar}\n{pointer}"))
                     .centered()
-                    .block(Block::default().padding(Padding::top(1))),
+                    .block(Block::default().borders(Borders::TOP).padding(Padding::top(1))),
                 *rect,
             )
         }

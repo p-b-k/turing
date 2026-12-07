@@ -8,7 +8,7 @@ use ratatui::{
     Frame,
     layout::Rect,
     style::{Modifier, Style},
-    widgets::{Block, Borders, List, ListState, Padding},
+    widgets::{Block, Borders, BorderType, List, ListState, Padding},
 };
 
 use crate::lambda::{
@@ -119,6 +119,7 @@ pub fn list_available_menu_items<'a>(state: &mut AppState) -> Vec<MenuItem> {
 pub fn render_menu_box(state: &AppState, frame: &mut Frame, rect: &Rect) {
     let outline = Block::default()
         .borders(Borders::ALL)
+        .border_type(BorderType::Rounded)
         .title("Menu")
         .padding(Padding::left(1));
     let highlight = Style::default()

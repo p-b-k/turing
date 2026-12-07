@@ -5,7 +5,8 @@
 use ratatui::{
     Frame,
     layout::Rect,
-    widgets::{Block, Borders, Padding, Paragraph},
+    text::Line,
+    widgets::{Block,  Borders, BorderType, Padding, Paragraph},
 };
 
 use crate::lambda::tui::{menucontrol::MenuItem, state::AppState};
@@ -20,7 +21,8 @@ pub fn render_control_box(state: &AppState, frame: &mut Frame, rect: &Rect) {
 pub fn render_logs(_state: &AppState, frame: &mut Frame, rect: &Rect) {
     let border = Block::default()
         .borders(Borders::TOP | Borders::BOTTOM | Borders::LEFT)
-        .title("Log Messages")
+        .border_type(BorderType::Rounded)
+        .title(Line::from("Log Messages").right_aligned())
         .padding(Padding::left(1));
 
     frame.render_widget(
@@ -34,6 +36,7 @@ pub fn render_logs(_state: &AppState, frame: &mut Frame, rect: &Rect) {
 pub fn render_control_box_default(_: &AppState, frame: &mut Frame, rect: &Rect) {
     let border = Block::default()
         .borders(Borders::TOP | Borders::BOTTOM | Borders::LEFT)
+        .border_type(BorderType::Rounded)
         .padding(Padding::left(1));
 
     frame.render_widget(
