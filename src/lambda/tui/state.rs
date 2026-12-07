@@ -234,6 +234,27 @@ pub fn get_betas(term: &Term) -> Result<Vec<LPath>> {
     Ok(vec)
 }
 
-pub fn walk_betas(_term: &Term, _vec: &mut Vec<LPath>) -> Result<()> {
-    bail!("walk_betas: not implemented")
+pub fn walk_betas(term: &Term, vec: &mut Vec<LPath>) -> Result<()> {
+    match term {
+        Term::Var(_) => Ok(()),
+        Term::Name(_) => Ok(()),
+        Term::Appl(l, r) => {
+            match l.as_ref() {
+                Term::Abs(_, b) => {
+                    // TODO: add to vec
+                    walk_betas(b.as_ref(), vec)?;
+                }
+                Term::Appl(l, r) => {
+                    walk_betas(l.as_ref(), vec)?;
+                    walk_betas(r.as_ref(), vec)?;
+                }
+                _ => {
+                    // DO NOTHING
+                }
+            }
+            walk_betas(r.as_ref(), vec)?;
+            Ok(())
+        }
+        Term::Abs(_, b) => walk_betas(b.as_ref(), vec)
+    }
 }
