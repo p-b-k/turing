@@ -80,6 +80,8 @@ impl AppState {
         state
     }
 
+    const DEMO_EXPR: &str = "(\\x.xy)\\a.y(\\b.a)(bb)";
+
     pub fn demo() -> AppState {
         let free_var_y = FreeVar {
             var: 'y',
@@ -96,9 +98,9 @@ impl AppState {
         let mut state = AppState {
             cfg: AppConfig::default(),
             mode: InputMode::Menu,
-            term: Some(Term::parse("(\\x.xy)a").unwrap().as_ref().clone()),
+            term: Some(Term::parse(Self::DEMO_EXPR).unwrap().as_ref().clone()),
             free_vars: Vec::from([free_var_y, free_var_a]),
-            betas: Vec::from([LPath::End]),
+            betas: Vec::new(),
             menu: Vec::new(),
             vopen: false,
             bopen: false,
@@ -106,6 +108,9 @@ impl AppState {
             logs: Vec::new(),
         };
 
+        let term = &state.term.clone().unwrap();
+
+        state.betas = get_betas(&term).unwrap();
         state.menu = list_available_menu_items(&mut state);
 
         state
@@ -214,27 +219,48 @@ impl AppState {
     }
 }
 
+#[derive(Debug, Clone, PartialEq)]
+enum RPath {
+    Start,
+    Left(Box<RPath>),
+    Right(Box<RPath>),
+    Body(Box<RPath>),
+}
+
+impl RPath {
+    fn reverse(&self) -> LPath {
+        match self {
+            Self::Start => LPath::End,
+            Self::Left(prev) => LPath::Left(Box::new(prev.reverse())),
+            Self::Right(prev) => LPath::Right(Box::new(prev.reverse())),
+            Self::Body(prev) => LPath::Body(Box::new(prev.reverse())),
+        }
+    }
+}
+
 pub fn get_free_paths(term: &Term) -> Result<Vec<FreeVar>> {
     let mut vec: Vec<FreeVar> = Vec::new();
 
-    walk_free_paths(term, &mut vec)?;
+    // let free_vars = term.free();
+
+    walk_free_paths(term, RPath::Start, &mut vec)?;
 
     Ok(vec)
 }
 
-fn walk_free_paths(_term: &Term, _vec: &mut Vec<FreeVar>) -> Result<()> {
+fn walk_free_paths(_term: &Term, _path: RPath, _vec: &mut Vec<FreeVar>) -> Result<()> {
     bail!("walk_free_paths: not implemented")
 }
 
 pub fn get_betas(term: &Term) -> Result<Vec<LPath>> {
     let mut vec: Vec<LPath> = Vec::new();
 
-    walk_betas(term, &mut vec)?;
+    walk_betas(term, RPath::Start, &mut vec)?;
 
     Ok(vec)
 }
 
-pub fn walk_betas(term: &Term, vec: &mut Vec<LPath>) -> Result<()> {
+fn walk_betas(term: &Term, path: RPath, vec: &mut Vec<LPath>) -> Result<()> {
     match term {
         Term::Var(_) => Ok(()),
         Term::Name(_) => Ok(()),
@@ -242,19 +268,52 @@ pub fn walk_betas(term: &Term, vec: &mut Vec<LPath>) -> Result<()> {
             match l.as_ref() {
                 Term::Abs(_, b) => {
                     // TODO: add to vec
-                    walk_betas(b.as_ref(), vec)?;
+                    vec.push(path.reverse());
+                    walk_betas(b.as_ref(), RPath::Body(Box::new(path.clone())), vec)?;
                 }
                 Term::Appl(l, r) => {
-                    walk_betas(l.as_ref(), vec)?;
-                    walk_betas(r.as_ref(), vec)?;
+                    walk_betas(
+                        l.as_ref(),
+                        RPath::Left(Box::new(RPath::Left(Box::new(path.clone())))),
+                        vec,
+                    )?;
+                    walk_betas(
+                        r.as_ref(),
+                        RPath::Left(Box::new(RPath::Right(Box::new(path.clone())))),
+                        vec,
+                    )?;
                 }
                 _ => {
                     // DO NOTHING
                 }
             }
-            walk_betas(r.as_ref(), vec)?;
+            walk_betas(r.as_ref(), RPath::Right(Box::new(path.clone())), vec)?;
             Ok(())
         }
-        Term::Abs(_, b) => walk_betas(b.as_ref(), vec)
+        Term::Abs(_, b) => walk_betas(b.as_ref(), RPath::Body(Box::new(path)), vec),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn find_betas_test() -> Result<()> {
+        // Simple one beta expression
+        let input = "(\\x.xy)a";
+        let term = Term::parse(&input).unwrap();
+        let betas = get_betas(&term)?;
+        assert_eq!(1, betas.len());
+        assert_eq!(LPath::End, betas[0]);
+        Ok(())
+
+        // // Simple one beta expression
+        // let input = "(\\x.xy)\\a.ya";
+        // let term = Term::parse(&input).unwrap();
+        // let betas = get_betas(&term)?;
+        // assert_eq!(2, betas.len());
+        // assert_eq!(LPath::End, betas[0]);
+        // Ok(())
     }
 }

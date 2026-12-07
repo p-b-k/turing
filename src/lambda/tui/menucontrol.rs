@@ -8,7 +8,7 @@ use ratatui::{
     Frame,
     layout::Rect,
     style::{Modifier, Style},
-    widgets::{Block, Borders, BorderType, List, ListState, Padding},
+    widgets::{Block, BorderType, Borders, List, ListState, Padding},
 };
 
 use crate::lambda::{
@@ -24,20 +24,21 @@ const MENU_ARROW: &str = "\u{1f449} ";
 
 #[derive(Debug, Clone)]
 pub enum MenuItem {
-    Dict,
-    Hist,
     Logs,
     Vars,
     Var(FreeVar),
     Betas,
     Beta(LPath),
+    Help,
+    Abss,
+    Appls,
+    Dict,
+    Hist,
 }
 
 impl MenuItem {
     pub fn to_string(&self, state: &AppState) -> String {
         match self {
-            Self::Dict => "Dictionary".to_string(),
-            Self::Hist => "History".to_string(),
             Self::Logs => "Logs".to_string(),
             Self::Vars => {
                 let open = if state.vopen { '\u{2796}' } else { '\u{2795}' };
@@ -64,6 +65,11 @@ impl MenuItem {
                     format!("Can't get here")
                 }
             }
+            Self::Dict => "Dictionary".to_string(),
+            Self::Hist => "History".to_string(),
+            Self::Help => "Help".to_string(),
+            Self::Abss => "Abstractions".to_string(),
+            Self::Appls => "Applications".to_string(),
         }
     }
 }
@@ -75,43 +81,53 @@ pub fn list_available_menu_items<'a>(state: &mut AppState) -> Vec<MenuItem> {
     vec.push(MenuItem::Hist);
     vec.push(MenuItem::Logs);
 
-    vec.push(MenuItem::Vars);
+    if state.free_vars.len() > 0 {
+        vec.push(MenuItem::Vars);
 
-    state.log(LogLevel::Info, format!("state.vopen = {}", state.vopen));
-    let mut entries: Vec<LogEntry> = Vec::new();
-    if state.vopen {
-        for v in &state.free_vars {
-            entries.push(LogEntry {
-                level: LogLevel::Info,
-                time: SystemTime::now(),
-                msg: format!("Adding free variable"),
-            });
-            vec.push(MenuItem::Var(v.clone()));
+        state.log(LogLevel::Info, format!("state.vopen = {}", state.vopen));
+        let mut entries: Vec<LogEntry> = Vec::new();
+
+        if state.vopen {
+            for v in &state.free_vars {
+                entries.push(LogEntry {
+                    level: LogLevel::Info,
+                    time: SystemTime::now(),
+                    msg: format!("Adding free variable"),
+                });
+                vec.push(MenuItem::Var(v.clone()));
+            }
+        }
+
+        for e in entries {
+            state.logs.push(e);
         }
     }
 
-    for e in entries {
-        state.logs.push(e);
-    }
-    entries = Vec::new();
+    if state.betas.len() > 0 {
+        vec.push(MenuItem::Betas);
 
-    vec.push(MenuItem::Betas);
+        state.log(LogLevel::Info, format!("state.vopen = {}", state.vopen));
+        let mut entries: Vec<LogEntry> = Vec::new();
 
-    state.log(LogLevel::Info, format!("state.vopen = {}", state.vopen));
-    if state.bopen {
-        for b in &state.betas {
-            entries.push(LogEntry {
-                level: LogLevel::Info,
-                time: SystemTime::now(),
-                msg: format!("Adding beta"),
-            });
-            vec.push(MenuItem::Beta(b.clone()));
+        if state.bopen {
+            for b in &state.betas {
+                entries.push(LogEntry {
+                    level: LogLevel::Info,
+                    time: SystemTime::now(),
+                    msg: format!("Adding beta"),
+                });
+                vec.push(MenuItem::Beta(b.clone()));
+            }
+        }
+
+        for e in entries {
+            state.logs.push(e);
         }
     }
 
-    for e in entries {
-        state.logs.push(e);
-    }
+    vec.push(MenuItem::Appls);
+    vec.push(MenuItem::Abss);
+    vec.push(MenuItem::Help);
 
     vec
 }
