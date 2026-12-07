@@ -56,7 +56,7 @@ fn app(terminal: &mut DefaultTerminal) -> std::io::Result<()> {
     Ok(())
 }
 
-fn render(frame: &mut Frame, state: &mut AppState) {
+fn render(frame: &mut Frame, state: &AppState) {
     match &state.term {
         Option::None => {
             frame.render_widget(Paragraph::new("No Term Defined").centered(), frame.area());
@@ -79,12 +79,6 @@ fn render(frame: &mut Frame, state: &mut AppState) {
             // Render term and command/status boxes ---------------------------------------------------
 
             // Render term
-            // frame.render_widget(
-            //     Paragraph::new(term)
-            //         .centered()
-            //         .block(Block::default().padding(Padding::top(1))),
-            //     term_box,
-            // );
             render_term_window(state, frame, &term_box);
 
             // Render Status

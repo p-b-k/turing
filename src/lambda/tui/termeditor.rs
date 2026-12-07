@@ -8,21 +8,18 @@ use ratatui::{
     widgets::{Block, Padding, Paragraph},
 };
 
-use crate::lambda::tui::{
-    logs::LogLevel,
-    state::{AppState, InputMode},
-};
+use crate::lambda::tui::state::{AppState, InputMode};
 
 const CURSOR_ARROW: char = '\u{1f449}';
 
-pub fn render_term_window(state: &mut AppState, frame: &mut Frame, rect: &Rect) {
-    state.log(
-        LogLevel::Info,
-        format!(
-            "rendering term: mode = {:?}, term = {:?}",
-            state.mode, state.term
-        ),
-    );
+pub fn render_term_window(state: &AppState, frame: &mut Frame, rect: &Rect) {
+    // state.log(
+    //     LogLevel::Info,
+    //     format!(
+    //         "rendering term: mode = {:?}, term = {:?}",
+    //         state.mode, state.term
+    //     ),
+    // );
     match &state.mode {
         InputMode::Cmd(sofar, index) => {
             let mut pointer = String::new();

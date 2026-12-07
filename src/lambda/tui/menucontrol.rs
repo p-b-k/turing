@@ -7,7 +7,7 @@ use std::time::SystemTime;
 use ratatui::{
     Frame,
     layout::Rect,
-    style::Style,
+    style::{Modifier, Style},
     widgets::{Block, Borders, List, ListState, Padding},
 };
 
@@ -121,7 +121,9 @@ pub fn render_menu_box(state: &AppState, frame: &mut Frame, rect: &Rect) {
         .borders(Borders::ALL)
         .title("Menu")
         .padding(Padding::left(1));
-    let highlight = Style::default().fg(state.cfg.menu_hl);
+    let highlight = Style::default()
+        .fg(state.cfg.menu_hl)
+        .add_modifier(Modifier::BOLD);
     let mut list_state = ListState::default();
     list_state.select(Some(state.selected));
 

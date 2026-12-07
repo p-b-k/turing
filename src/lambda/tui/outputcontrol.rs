@@ -20,9 +20,15 @@ pub fn render_control_box(state: &AppState, frame: &mut Frame, rect: &Rect) {
 pub fn render_logs(_state: &AppState, frame: &mut Frame, rect: &Rect) {
     let border = Block::default()
         .borders(Borders::TOP | Borders::BOTTOM | Borders::LEFT)
+        .title("Log Messages")
         .padding(Padding::left(1));
 
-    frame.render_widget(Paragraph::new("Loggs").left_aligned().block(border), *rect);
+    frame.render_widget(
+        Paragraph::new("This is where a list of log messsages will go")
+            .left_aligned()
+            .block(border),
+        *rect,
+    );
 }
 
 pub fn render_control_box_default(_: &AppState, frame: &mut Frame, rect: &Rect) {
