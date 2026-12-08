@@ -34,6 +34,7 @@ pub struct AppConfig {
     pub main_bg: Color,
     pub main_fg: Color,
     pub menu_hl: Color,
+    pub menu_bd: Color,
 }
 
 impl AppConfig {
@@ -42,6 +43,7 @@ impl AppConfig {
             main_bg: Color::Rgb(43, 0, 21),
             main_fg: Color::Rgb(255, 225, 155),
             menu_hl: Color::LightGreen,
+            menu_bd: Color::LightGreen,
         }
     }
 }

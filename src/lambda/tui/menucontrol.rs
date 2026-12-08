@@ -16,7 +16,7 @@ use crate::lambda::{
     term::Term,
     tui::{
         logs::{LogEntry, LogLevel},
-        state::{AppState, FreeVar},
+        state::{AppState, FreeVar, InputMode},
     },
 };
 
@@ -133,13 +133,18 @@ pub fn list_available_menu_items<'a>(state: &mut AppState) -> Vec<MenuItem> {
 }
 
 pub fn render_menu_box(state: &AppState, frame: &mut Frame, rect: &Rect) {
+    let outline_color = match state.mode {
+        InputMode::Menu => state.cfg.menu_bd,
+        _ => state.cfg.main_fg
+    };
     let outline = Block::default()
         .borders(Borders::ALL)
         .border_type(BorderType::Rounded)
+        .border_style(Style::default().fg(outline_color))
         .title("Menu")
         .padding(Padding::left(1));
     let highlight = Style::default()
-        .fg(state.cfg.menu_hl)
+        .fg(outline_color)
         .add_modifier(Modifier::BOLD);
     let mut list_state = ListState::default();
     list_state.select(Some(state.selected));
