@@ -261,6 +261,7 @@ pub fn get_betas(term: &Term) -> Result<Vec<LPath>> {
 }
 
 fn walk_betas(term: &Term, path: RPath, vec: &mut Vec<LPath>) -> Result<()> {
+    println!("walk_betas: term = {term}");
     match term {
         Term::Var(_) => Ok(()),
         Term::Name(_) => Ok(()),
@@ -268,7 +269,9 @@ fn walk_betas(term: &Term, path: RPath, vec: &mut Vec<LPath>) -> Result<()> {
             match l.as_ref() {
                 Term::Abs(_, b) => {
                     // TODO: add to vec
-                    vec.push(path.reverse());
+                    let lpath = path.reverse();
+                    println!("walk_betas: found lpath = {lpath}");
+                    vec.push(lpath);
                     walk_betas(b.as_ref(), RPath::Body(Box::new(path.clone())), vec)?;
                 }
                 Term::Appl(l, r) => {
@@ -299,21 +302,26 @@ mod tests {
     use super::*;
 
     #[test]
-    fn find_betas_test() -> Result<()> {
+    fn find_single_betas_test() -> Result<()> {
         // Simple one beta expression
         let input = "(\\x.xy)a";
         let term = Term::parse(&input).unwrap();
         let betas = get_betas(&term)?;
         assert_eq!(1, betas.len());
         assert_eq!(LPath::End, betas[0]);
-        Ok(())
 
-        // // Simple one beta expression
-        // let input = "(\\x.xy)\\a.ya";
-        // let term = Term::parse(&input).unwrap();
-        // let betas = get_betas(&term)?;
-        // assert_eq!(2, betas.len());
-        // assert_eq!(LPath::End, betas[0]);
-        // Ok(())
+        Ok(())
+    }
+
+    #[test]
+    fn find_double_betas_test() -> Result<()> {
+        // Simple one beta expression
+        let input = "(\\x.xy)(\\a.y)a";
+        let term = Term::parse(&input).unwrap();
+        let betas = get_betas(&term)?;
+        assert_eq!(2, betas.len());
+        assert_eq!(LPath::End, betas[0]);
+
+        Ok(())
     }
 }
