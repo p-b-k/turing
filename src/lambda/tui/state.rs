@@ -262,17 +262,29 @@ pub fn get_betas(term: &Term) -> Result<Vec<LPath>> {
     Ok(vec)
 }
 
+fn term_type_name (term : &Term) -> &str {
+     match term {
+        Term::Appl(_, _) => "Application",
+        Term::Abs(_,_) => "Abstraction",
+        Term::Var(_) => "Variable",
+        Term::Name(_) => "Name",
+    }
+}
+
 fn walk_betas(term: &Term, path: RPath, vec: &mut Vec<LPath>) -> Result<()> {
-    // println!("walk_betas: term = {term}");
+    let desc = term_type_name(term);
+    
+    println!("walk_betas: term = {term} ({desc})");
     match term {
         Term::Var(_) => Ok(()),
         Term::Name(_) => Ok(()),
         Term::Appl(l, r) => {
+            println!("walk_betas: Found an application: {l} ({}) to {r} ({})", term_type_name(l), term_type_name(r));
             match l.as_ref() {
                 Term::Abs(_, b) => {
                     // TODO: add to vec
                     let lpath = path.reverse();
-                    // println!("walk_betas: found lpath = {lpath}");
+                    println!("walk_betas: found lpath = {lpath}");
                     vec.push(lpath);
                     walk_betas(b.as_ref(), RPath::Body(Box::new(path.clone())), vec)?;
                 }
