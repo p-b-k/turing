@@ -21,7 +21,7 @@ pub fn render_term_window(state: &AppState, frame: &mut Frame, rect: &Rect) {
     //     ),
     // );
     match &state.mode {
-        InputMode::Cmd(sofar, index) => {
+        InputMode::Term(sofar, index) => {
             let mut pointer = String::new();
 
             for i in 0..sofar.len() {
@@ -38,7 +38,7 @@ pub fn render_term_window(state: &AppState, frame: &mut Frame, rect: &Rect) {
                     .block(
                         Block::default()
                             .borders(Borders::TOP)
-                            .padding(Padding::top(1)),
+                            .padding(Padding::top(0)),
                     ),
                 *rect,
             )

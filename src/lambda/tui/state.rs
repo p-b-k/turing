@@ -263,7 +263,7 @@ pub fn get_betas(term: &Term) -> Result<Vec<LPath>> {
 }
 
 fn walk_betas(term: &Term, path: RPath, vec: &mut Vec<LPath>) -> Result<()> {
-    println!("walk_betas: term = {term}");
+    // println!("walk_betas: term = {term}");
     match term {
         Term::Var(_) => Ok(()),
         Term::Name(_) => Ok(()),
@@ -272,7 +272,7 @@ fn walk_betas(term: &Term, path: RPath, vec: &mut Vec<LPath>) -> Result<()> {
                 Term::Abs(_, b) => {
                     // TODO: add to vec
                     let lpath = path.reverse();
-                    println!("walk_betas: found lpath = {lpath}");
+                    // println!("walk_betas: found lpath = {lpath}");
                     vec.push(lpath);
                     walk_betas(b.as_ref(), RPath::Body(Box::new(path.clone())), vec)?;
                 }

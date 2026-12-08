@@ -8,6 +8,8 @@ use ratatui::{
     Frame,
     layout::Rect,
     style::{Modifier, Style},
+    text::Line,
+    prelude::Stylize,
     widgets::{Block, BorderType, Borders, List, ListState, Padding},
 };
 
@@ -141,7 +143,7 @@ pub fn render_menu_box(state: &AppState, frame: &mut Frame, rect: &Rect) {
         .borders(Borders::ALL)
         .border_type(BorderType::Rounded)
         .border_style(Style::default().fg(outline_color))
-        .title("Menu")
+        .title(Line::from("Menu").fg(state.cfg.main_fg))
         .padding(Padding::left(1));
     let highlight = Style::default()
         .fg(outline_color)

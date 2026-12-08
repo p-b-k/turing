@@ -53,8 +53,11 @@ pub fn handle_keypress(key: &KeyEvent, state: &mut AppState) -> Result<()> {
         }
         InputMode::Cmd(_sofar, _idx) => {
             match key.code {
+                KeyCode::Esc => state.mode = InputMode::Menu,
                 // TODO
-                _ => state.mode = InputMode::Exit,
+                _ => {
+                    // Do Nothing
+                }
             }
         }
         InputMode::Exit => {
