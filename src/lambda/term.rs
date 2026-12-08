@@ -55,6 +55,8 @@ impl Term {
         for c in input.chars() {
             if c == '\\' {
                 tokens.push(Token::Lambda);
+            } else if c == LAMBDA_CHAR {
+                tokens.push(Token::Lambda);
             } else if c == '.' {
                 tokens.push(Token::Dot);
             } else if c == '(' {

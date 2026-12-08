@@ -5,10 +5,14 @@
 use ratatui::{
     Frame,
     layout::Rect,
+    style::{Color, Style},
     widgets::{Block, Borders, Padding, Paragraph},
 };
 
-use crate::lambda::tui::state::{AppState, InputMode};
+use crate::lambda::{
+    term::Term,
+    tui::state::{AppState, InputMode}
+};
 
 const CURSOR_ARROW: char = '\u{1f449}';
 
@@ -21,7 +25,7 @@ pub fn render_term_window(state: &AppState, frame: &mut Frame, rect: &Rect) {
     //     ),
     // );
     match &state.mode {
-        InputMode::Term(sofar, index) => {
+        InputMode::Term(_orig, sofar, index) => {
             let mut pointer = String::new();
 
             for i in 0..sofar.len() {
@@ -32,12 +36,20 @@ pub fn render_term_window(state: &AppState, frame: &mut Frame, rect: &Rect) {
                 }
             }
 
+            let term_valid = match Term::parse(sofar) {
+                Ok(_) => true,
+                Err(_) =>  false
+            };
+
+            let top_color = if term_valid { Color::LightGreen} else { Color::Red};
+
             frame.render_widget(
                 Paragraph::new(format!("{sofar}\n{pointer}"))
                     .centered()
                     .block(
                         Block::default()
                             .borders(Borders::TOP)
+                            .border_style(Style::default().fg(top_color))
                             .padding(Padding::top(0)),
                     ),
                 *rect,

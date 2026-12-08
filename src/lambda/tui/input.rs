@@ -12,7 +12,7 @@ use crate::lambda::tui::{
 
 pub fn handle_keypress(key: &KeyEvent, state: &mut AppState) -> Result<()> {
     match &mut state.mode {
-        InputMode::Term(_, _) => {
+        InputMode::Term(_, _, _) => {
             match key.code {
                 KeyCode::Enter => {
                     state.log(LogLevel::Info, format!("Exiting term editor"));
@@ -38,12 +38,12 @@ pub fn handle_keypress(key: &KeyEvent, state: &mut AppState) -> Result<()> {
                 KeyCode::Char(' ') => state.toggle_menu_open_action(),
                 KeyCode::Char('t') => match &state.term {
                     Option::None => {
-                        state.mode = InputMode::Term(String::new(), 0);
+                        state.mode = InputMode::Term(String::new(), String::new(), 0);
                     }
                     Option::Some(term) => {
                         let term_string = format!("{term}");
                         let len = term_string.len();
-                        state.mode = InputMode::Term(term_string, len);
+                        state.mode = InputMode::Term(term_string.clone(), term_string, len);
                     }
                 },
                 _ => {
