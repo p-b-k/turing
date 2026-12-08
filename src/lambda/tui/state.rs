@@ -292,7 +292,7 @@ fn walk_betas(term: &Term, path: RPath, vec: &mut Vec<LPath>) -> Result<()> {
                 Term::Appl(l, r) => {
                     println!("walk_betas (b): walking left branch {l} ({})", term_type_name(l));
                     walk_betas(
-                        l.as_ref(),
+                        left.as_ref(),
                         RPath::Left(Box::new(RPath::Left(Box::new(path.clone())))),
                         vec,
                     )?;
