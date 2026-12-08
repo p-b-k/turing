@@ -278,9 +278,10 @@ fn walk_betas(term: &Term, path: RPath, vec: &mut Vec<LPath>) -> Result<()> {
     match term {
         Term::Var(_) => Ok(()),
         Term::Name(_) => Ok(()),
-        Term::Appl(l, r) => {
-            println!("walk_betas: Found an application: {l} ({}) to {r} ({})", term_type_name(l), term_type_name(r));
-            match l.as_ref() {
+        Term::Appl(left, right) => {
+            println!("walk_betas: Found an application: {left} ({}) to {right} ({})", term_type_name(left), term_type_name(right));
+            println!("walk_betas (a): walking left branch {left} ({})", term_type_name(left));
+            match left.as_ref() {
                 Term::Abs(_, b) => {
                     // TODO: add to vec
                     let lpath = path.reverse();
@@ -289,11 +290,13 @@ fn walk_betas(term: &Term, path: RPath, vec: &mut Vec<LPath>) -> Result<()> {
                     walk_betas(b.as_ref(), RPath::Body(Box::new(path.clone())), vec)?;
                 }
                 Term::Appl(l, r) => {
+                    println!("walk_betas (b): walking left branch {l} ({})", term_type_name(l));
                     walk_betas(
                         l.as_ref(),
                         RPath::Left(Box::new(RPath::Left(Box::new(path.clone())))),
                         vec,
                     )?;
+                    println!("walk_betas (b): walking right branch {r} ({})", term_type_name(r));
                     walk_betas(
                         r.as_ref(),
                         RPath::Left(Box::new(RPath::Right(Box::new(path.clone())))),
@@ -304,10 +307,15 @@ fn walk_betas(term: &Term, path: RPath, vec: &mut Vec<LPath>) -> Result<()> {
                     // DO NOTHING
                 }
             }
-            walk_betas(r.as_ref(), RPath::Right(Box::new(path.clone())), vec)?;
+            println!("walk_betas (a): walking right branch {right} ({})", term_type_name(right));
+            walk_betas(right.as_ref(), RPath::Right(Box::new(path.clone())), vec)?;
             Ok(())
         }
-        Term::Abs(_, b) => walk_betas(b.as_ref(), RPath::Body(Box::new(path)), vec),
+        Term::Abs(v, b) => {
+          println!("walk_betas: walking abstraction of {v} over {b}");
+          walk_betas(b.as_ref(), RPath::Body(Box::new(path)), vec)?;
+          Ok(())
+        } 
     }
 }
 
