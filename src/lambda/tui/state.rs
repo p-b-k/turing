@@ -262,44 +262,22 @@ pub fn get_betas(term: &Term) -> Result<Vec<LPath>> {
     Ok(vec)
 }
 
-fn term_type_name (term : &Term) -> &str {
-     match term {
-        Term::Appl(_, _) => "Application",
-        Term::Abs(_,_) => "Abstraction",
-        Term::Var(_) => "Variable",
-        Term::Name(_) => "Name",
-    }
-}
-
 fn walk_betas(term: &Term, path: RPath, vec: &mut Vec<LPath>) -> Result<()> {
-    let desc = term_type_name(term);
-    
-    println!("walk_betas: term = {term} ({desc})");
     match term {
         Term::Var(_) => Ok(()),
         Term::Name(_) => Ok(()),
         Term::Appl(left, right) => {
-            println!("walk_betas: Found an application: {left} ({}) to {right} ({})", term_type_name(left), term_type_name(right));
-            println!("walk_betas (a): walking left branch {left} ({})", term_type_name(left));
             match left.as_ref() {
                 Term::Abs(_, b) => {
                     // TODO: add to vec
                     let lpath = path.reverse();
-                    println!("walk_betas: found lpath = {lpath}");
                     vec.push(lpath);
                     walk_betas(b.as_ref(), RPath::Body(Box::new(path.clone())), vec)?;
                 }
-                Term::Appl(l, r) => {
-                    println!("walk_betas (b): walking left branch {l} ({})", term_type_name(l));
+                Term::Appl(_, _) => {
                     walk_betas(
                         left.as_ref(),
                         RPath::Left(Box::new(RPath::Left(Box::new(path.clone())))),
-                        vec,
-                    )?;
-                    println!("walk_betas (b): walking right branch {r} ({})", term_type_name(r));
-                    walk_betas(
-                        r.as_ref(),
-                        RPath::Left(Box::new(RPath::Right(Box::new(path.clone())))),
                         vec,
                     )?;
                 }
@@ -307,12 +285,10 @@ fn walk_betas(term: &Term, path: RPath, vec: &mut Vec<LPath>) -> Result<()> {
                     // DO NOTHING
                 }
             }
-            println!("walk_betas (a): walking right branch {right} ({})", term_type_name(right));
             walk_betas(right.as_ref(), RPath::Right(Box::new(path.clone())), vec)?;
             Ok(())
         }
-        Term::Abs(v, b) => {
-          println!("walk_betas: walking abstraction of {v} over {b}");
+        Term::Abs(_, b) => {
           walk_betas(b.as_ref(), RPath::Body(Box::new(path)), vec)?;
           Ok(())
         } 
@@ -338,11 +314,14 @@ mod tests {
     #[test]
     fn find_double_betas_test() -> Result<()> {
         // Simple one beta expression
-        let input = "(\\x.xy)(\\a.y)a";
+        let input = "(\\x.xy)((\\a.y)a)";
         let term = Term::parse(&input).unwrap();
         let betas = get_betas(&term)?;
         assert_eq!(2, betas.len());
         assert_eq!(LPath::End, betas[0]);
+
+        // Fail for output
+        // assert_eq!("Yes", "No");
 
         Ok(())
     }
