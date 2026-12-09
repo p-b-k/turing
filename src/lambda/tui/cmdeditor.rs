@@ -8,6 +8,8 @@ use crate::lambda::tui::state::{AppState, InputMode};
 
 const START_INFO: &str = "Type':help' for help";
 
+const PROMPT: &str = " \u{1f449} ";
+
 fn get_command_line_content(sofar: &String, idx: usize) -> String {
     let body = if idx >= sofar.len() {
         format!("{sofar}_")
@@ -15,8 +17,7 @@ fn get_command_line_content(sofar: &String, idx: usize) -> String {
         format!("{}{}{}", &sofar[0..idx], "*", &sofar[idx..])
     };
 
-    let prompt = "=> ";
-    format!("{prompt} {body}")
+    format!("{PROMPT} {body}")
 }
 
 pub fn render_cmdstat_box(state: &AppState, frame: &mut Frame, rect: &Rect) {
