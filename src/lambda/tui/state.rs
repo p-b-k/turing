@@ -4,7 +4,7 @@
 
 use std::time::SystemTime;
 
-use color_eyre::eyre::{Result, bail};
+use color_eyre::eyre::Result;
 use ratatui::style::Color;
 
 use crate::lambda::{
@@ -82,26 +82,14 @@ impl AppState {
         state
     }
 
-    const DEMO_EXPR: &str = "(\\x.xy)\\a.y(\\b.a)(bb)";
+    const DEMO_EXPR: &str = "(\\x.xy)c((\\a.y)a)";
 
     pub fn demo() -> AppState {
-        let free_var_y = FreeVar {
-            var: 'y',
-            paths: Vec::from([LPath::Left(Box::new(LPath::Body(Box::new(LPath::Right(
-                Box::new(LPath::End),
-            )))))]),
-        };
-
-        let free_var_a = FreeVar {
-            var: 'a',
-            paths: Vec::from([LPath::Right(Box::new(LPath::End))]),
-        };
-
         let mut state = AppState {
             cfg: AppConfig::default(),
             mode: InputMode::Menu,
             term: Some(Term::parse(Self::DEMO_EXPR).unwrap().as_ref().clone()),
-            free_vars: Vec::from([free_var_y, free_var_a]),
+            free_vars: Vec::new(),
             betas: Vec::new(),
             menu: Vec::new(),
             vopen: false,
@@ -110,9 +98,7 @@ impl AppState {
             logs: Vec::new(),
         };
 
-        let term = &state.term.clone().unwrap();
-
-        state.betas = get_betas(&term).unwrap();
+        state.sync_term().unwrap();
         state.menu = list_available_menu_items(&mut state);
 
         state
@@ -243,15 +229,44 @@ impl RPath {
 pub fn get_free_paths(term: &Term) -> Result<Vec<FreeVar>> {
     let mut vec: Vec<FreeVar> = Vec::new();
 
-    // let free_vars = term.free();
+    let free_vars = term.free();
 
-    walk_free_paths(term, RPath::Start, &mut vec)?;
+    for x in free_vars {
+        let mut rpaths: Vec<RPath> = Vec::new();
+
+        walk_free_paths(x, term, RPath::Start, &mut rpaths)?;
+
+        vec.push(FreeVar {
+            var: x,
+            paths: rpaths.iter().map(RPath::reverse).collect(),
+        });
+    }
 
     Ok(vec)
 }
 
-fn walk_free_paths(_term: &Term, _path: RPath, _vec: &mut Vec<FreeVar>) -> Result<()> {
-    bail!("walk_free_paths: not implemented")
+fn walk_free_paths(c: char, term: &Term, path: RPath, rpaths: &mut Vec<RPath>) -> Result<()> {
+    match term {
+        Term::Name(_) => {
+            // Do Nothing
+        }
+        Term::Var(v) => {
+            if *v == c {
+                rpaths.push(path.clone());
+            }
+        }
+        Term::Abs(v, b) => {
+            if *v != c {
+                walk_free_paths(c, b, RPath::Body(Box::new(path)), rpaths)?;
+            }
+        }
+        Term::Appl(l, r) => {
+            walk_free_paths(c, l, RPath::Left(Box::new(path.clone())), rpaths)?;
+            walk_free_paths(c, r, RPath::Right(Box::new(path)), rpaths)?;
+        }
+    }
+
+    Ok(())
 }
 
 pub fn get_betas(term: &Term) -> Result<Vec<LPath>> {
@@ -289,9 +304,9 @@ fn walk_betas(term: &Term, path: RPath, vec: &mut Vec<LPath>) -> Result<()> {
             Ok(())
         }
         Term::Abs(_, b) => {
-          walk_betas(b.as_ref(), RPath::Body(Box::new(path)), vec)?;
-          Ok(())
-        } 
+            walk_betas(b.as_ref(), RPath::Body(Box::new(path)), vec)?;
+            Ok(())
+        }
     }
 }
 
