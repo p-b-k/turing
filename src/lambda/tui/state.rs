@@ -109,7 +109,7 @@ impl AppState {
         Ok(())
     }
 
-    fn sync_term(&mut self) -> Result<()> {
+    pub fn sync_term(&mut self) -> Result<()> {
         match &self.term {
             Option::None => {
                 self.free_vars = Vec::new();

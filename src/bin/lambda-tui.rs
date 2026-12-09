@@ -2,6 +2,8 @@
 // GUI Terminal for lambda caclulating
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
+use std::env;
+
 use ratatui::{
     DefaultTerminal, Frame,
     layout::{Constraint, Direction, Layout},
@@ -9,14 +11,16 @@ use ratatui::{
     widgets::{Block, Paragraph},
 };
 
-use turing::lambda::tui::{
+use turing::lambda::{
+    term::Term,
+    tui::{
     cmdeditor::render_cmdstat_box,
     input::handle_keypress,
-    menucontrol::render_menu_box,
+    menucontrol::{render_menu_box, list_available_menu_items},
     outputcontrol::render_control_box,
     state::{AppState, InputMode},
     termeditor::render_term_window,
-};
+}};
 
 fn main() -> color_eyre::Result<()> {
     color_eyre::install()?;
@@ -28,6 +32,8 @@ fn main() -> color_eyre::Result<()> {
 
 fn app(terminal: &mut DefaultTerminal) -> std::io::Result<()> {
     let mut state = AppState::demo();
+
+    prepare_state(&mut state);
 
     while state.mode != InputMode::Exit {
         terminal.draw(|frame| {
@@ -97,5 +103,16 @@ fn render(frame: &mut Frame, state: &AppState) {
             // ... Then the control panel depending on what menu item is selected
             render_control_box(&state, frame, &ctl_box);
         }
+    }
+}
+
+fn prepare_state(state : &mut AppState) {
+    let args: Vec<String> = env::args().collect();
+        
+    if args.len() > 1 {
+        let term = Term::parse(args[1].as_str()).unwrap();
+        state.term = Some(term.as_ref().clone());
+        state.sync_term().unwrap();
+        state.menu = list_available_menu_items(state);
     }
 }
