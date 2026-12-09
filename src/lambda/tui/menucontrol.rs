@@ -141,9 +141,9 @@ pub fn list_available_menu_items<'a>(state: &mut AppState) -> Vec<MenuItem> {
 }
 
 pub fn render_menu_box(state: &AppState, frame: &mut Frame, rect: &Rect) {
-    let outline_color = match state.mode {
-        InputMode::Menu => state.cfg.menu_bd,
-        _ => state.cfg.main_fg
+    let (outline_color, menu_mode) = match state.mode {
+        InputMode::Menu => (state.cfg.menu_bd, true),
+        _ => (state.cfg.main_fg, false)
     };
     let outline = Block::default()
         .borders(Borders::ALL)
@@ -163,9 +163,10 @@ pub fn render_menu_box(state: &AppState, frame: &mut Frame, rect: &Rect) {
         menu_items.push(x.to_string(state));
     }
 
+    let select_indicator = if menu_mode {MENU_ARROW} else {"   "};
     let list = List::new(menu_items)
         .block(outline)
-        .highlight_symbol(MENU_ARROW)
+        .highlight_symbol(select_indicator)
         .highlight_style(highlight);
 
     frame.render_stateful_widget(&list, *rect, &mut list_state);
