@@ -6,7 +6,7 @@ use ratatui::{
     Frame,
     layout::Rect,
     style::{Color, Style},
-    widgets::{Block, Borders, Padding, Paragraph},
+    widgets::{Block, Borders, BorderType, Padding, Paragraph},
 };
 
 use crate::lambda::{
@@ -48,7 +48,8 @@ pub fn render_term_window(state: &AppState, frame: &mut Frame, rect: &Rect) {
                     .centered()
                     .block(
                         Block::default()
-                            .borders(Borders::TOP)
+                            .borders(Borders::ALL)
+                            .border_type(BorderType::Rounded)
                             .border_style(Style::default().fg(top_color))
                             .padding(Padding::top(0)),
                     ),
