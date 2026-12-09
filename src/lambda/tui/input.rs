@@ -31,7 +31,9 @@ pub fn handle_keypress(key: &KeyEvent, state: &mut AppState) -> Result<()> {
             match key.code {
                 KeyCode::Char('q') => state.mode = InputMode::Exit,
                 KeyCode::Char('j') => state.move_down(1),
+                KeyCode::Down => state.move_down(1),
                 KeyCode::Char('k') => state.move_up(1),
+                KeyCode::Up => state.move_up(1),
                 KeyCode::Char(':') => state.mode = InputMode::Cmd("".to_string(), 0),
                 KeyCode::Char(' ') => state.toggle_menu_open_action(),
                 KeyCode::Char('t') => match &state.term {
@@ -44,6 +46,14 @@ pub fn handle_keypress(key: &KeyEvent, state: &mut AppState) -> Result<()> {
                         state.mode = InputMode::Term(term_string.clone(), term_string, len);
                     }
                 },
+                // KeyCode::Char('+') => {
+                //     state.bopen = true;
+                //     state.vopen = true;
+                // },
+                // KeyCode::Char('-') => {
+                //     state.bopen = false;
+                //     state.vopen = false;
+                // },
                 _ => {
                     // Ignore any other output
                 }

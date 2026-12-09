@@ -329,23 +329,29 @@ mod tests {
     #[test]
     fn find_double_betas_test() -> Result<()> {
         // Simple one beta expression
-        let input = "(\\x.xy)((\\a.y)a)";
+        let input = "(\\x.xy)c((\\a.y)a)";
         let term = Term::parse(&input).unwrap();
         let betas = get_betas(&term)?;
         assert_eq!(2, betas.len());
-        assert_eq!(LPath::End, betas[0]);
-        assert_eq!(LPath::Right(Box::new(LPath::End)), betas[1]);
+        let path1 = LPath::Left(Box::new(LPath::End));
+        println!("path 1 : {term} / {path1} = {}", path1.extract(term.as_ref())?);
+        assert_eq!(path1, betas[0]);
+
+        let path2 = LPath::Right(Box::new(LPath::End));
+        println!("path 2 : {term} / {path2} = {}", path2.extract(term.as_ref())?);
+        assert_eq!(path2, betas[1]);
 
         // Fail for output
+        assert_eq!(term, Term::parse(DEMO_EXPR)?);
         // assert_eq!("Yes", "No");
 
         Ok(())
     }
 
     #[test]
-    fn find_double_betas_test_with_three_appls() -> Result<()> {
+    fn find_recursive_test() -> Result<()> {
         // Simple one beta expression
-        let input = "(\\x.xy)c((\\a.y)a)";
+        let input = "(\\f.(\\x.f(xx))\\x.f(xx))a";
         let term = Term::parse(&input).unwrap();
         let betas = get_betas(&term)?;
         assert_eq!(2, betas.len());
