@@ -53,15 +53,21 @@ impl MenuItem {
             }
             Self::Beta(path) => {
                 if let Some(term) = &state.term {
-                    if let Ok(Term::Appl(abs, _)) = path.extract(term) {
-                        match abs.as_ref() {
-                            Term::Abs(q, _) => format!("  {q}"),
-                            _ => format!(
+                    match path.extract(term) {
+                        Ok(Term::Appl(abs, _)) => {
+                            match abs.as_ref() {
+                                Term::Abs(q, _) => format!("  {q}"),
+                                _ => format!(
                                 "Expected Application whose first term is an Abstraction, instead first term is {abs}"
-                            ),
+                                )
+                            }
                         }
-                    } else {
-                        format!("Failed to extract {path} from {term}")
+                        Ok(_) => {
+                            format!("Error: expected Application, found {term}")
+                        }
+                        Err(e) => {
+                            format!("Error: {e}")                            
+                        }
                     }
                 } else {
                     format!("Can't get here")

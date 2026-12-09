@@ -14,10 +14,8 @@ pub fn handle_keypress(key: &KeyEvent, state: &mut AppState) -> Result<()> {
     match &mut state.mode {
         InputMode::Term(_, _, _) => {
             match key.code {
-                KeyCode::Enter => {
-                    state.log(LogLevel::Info, format!("Exiting term editor"));
-                    state.mode = InputMode::Menu
-                }
+                KeyCode::Enter =>  state.mode = InputMode::Menu ,
+                KeyCode::Esc =>  state.mode = InputMode::Menu ,
                 // TODO
                 _ => {
                     // Do Nothing

@@ -16,6 +16,8 @@ use crate::lambda::{
     },
 };
 
+const DEMO_EXPR: &str = "((\\x.xy)c)((\\a.y)a)";
+
 #[derive(Debug, Clone)]
 pub struct FreeVar {
     pub var: char,
@@ -82,13 +84,11 @@ impl AppState {
         state
     }
 
-    const DEMO_EXPR: &str = "(\\x.xy)c((\\a.y)a)";
-
     pub fn demo() -> AppState {
         let mut state = AppState {
             cfg: AppConfig::default(),
             mode: InputMode::Menu,
-            term: Some(Term::parse(Self::DEMO_EXPR).unwrap().as_ref().clone()),
+            term: Some(Term::parse(DEMO_EXPR).unwrap().as_ref().clone()),
             free_vars: Vec::new(),
             betas: Vec::new(),
             menu: Vec::new(),
@@ -292,7 +292,7 @@ fn walk_betas(term: &Term, path: RPath, vec: &mut Vec<LPath>) -> Result<()> {
                 Term::Appl(_, _) => {
                     walk_betas(
                         left.as_ref(),
-                        RPath::Left(Box::new(RPath::Left(Box::new(path.clone())))),
+                        RPath::Left(Box::new(path.clone())),
                         vec,
                     )?;
                 }
@@ -334,8 +334,31 @@ mod tests {
         let betas = get_betas(&term)?;
         assert_eq!(2, betas.len());
         assert_eq!(LPath::End, betas[0]);
+        assert_eq!(LPath::Right(Box::new(LPath::End)), betas[1]);
 
         // Fail for output
+        // assert_eq!("Yes", "No");
+
+        Ok(())
+    }
+
+    #[test]
+    fn find_double_betas_test_with_three_appls() -> Result<()> {
+        // Simple one beta expression
+        let input = "(\\x.xy)c((\\a.y)a)";
+        let term = Term::parse(&input).unwrap();
+        let betas = get_betas(&term)?;
+        assert_eq!(2, betas.len());
+        let path1 = LPath::Left(Box::new(LPath::End));
+        println!("path 1 : {term} / {path1} = {}", path1.extract(term.as_ref())?);
+        assert_eq!(path1, betas[0]);
+
+        let path2 = LPath::Right(Box::new(LPath::End));
+        println!("path 2 : {term} / {path2} = {}", path2.extract(term.as_ref())?);
+        assert_eq!(path2, betas[1]);
+
+        // Fail for output
+        assert_eq!(term, Term::parse(DEMO_EXPR)?);
         // assert_eq!("Yes", "No");
 
         Ok(())
