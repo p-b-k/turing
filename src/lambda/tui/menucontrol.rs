@@ -111,7 +111,7 @@ pub fn list_available_menu_items<'a>(state: &mut AppState) -> Vec<MenuItem> {
         }
 
         for e in entries {
-            state.logs.push(e);
+            state.logs.lock().unwrap().push(e);
         }
     }
 
@@ -134,7 +134,7 @@ pub fn list_available_menu_items<'a>(state: &mut AppState) -> Vec<MenuItem> {
         }
 
         for e in entries {
-            state.logs.push(e);
+            state.logs.lock().unwrap().push(e);
         }
     }
 

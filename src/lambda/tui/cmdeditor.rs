@@ -27,10 +27,12 @@ pub fn render_cmdstat_box(state: &AppState, frame: &mut Frame, rect: &Rect) {
             frame.render_widget(Paragraph::new(cmd_line.as_str()), *rect);
         }
         _ => {
-            if state.logs.len() == 0 {
+            if state.logs.lock().unwrap().len() == 0 {
                 frame.render_widget(Paragraph::new(START_INFO), *rect);
             } else {
-                let entry = &state.logs[state.logs.len() - 1];
+                let logs = &state.logs.lock().unwrap();
+                let len = logs.len();
+                let entry = &logs[len - 1];
                 frame.render_widget(Paragraph::new(entry.msg.clone()), *rect);
             }
         }

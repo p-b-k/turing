@@ -2,7 +2,7 @@
 // Application State
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-use std::time::SystemTime;
+use std::{sync::Mutex, time::SystemTime};
 
 use color_eyre::eyre::Result;
 use ratatui::style::Color;
@@ -63,7 +63,7 @@ pub struct AppState {
     pub vopen: bool,
     pub bopen: bool,
     pub selected: usize,
-    pub logs: Vec<LogEntry>,
+    pub logs: Mutex<Vec<LogEntry>>,
 }
 
 impl AppState {
@@ -78,7 +78,7 @@ impl AppState {
             vopen: false,
             bopen: false,
             selected: 0,
-            logs: Vec::new(),
+            logs: Mutex::new(Vec::new()),
         };
 
         state.menu = list_available_menu_items(&mut state);
@@ -97,7 +97,7 @@ impl AppState {
             vopen: false,
             bopen: false,
             selected: 0,
-            logs: Vec::new(),
+            logs: Mutex::new(Vec::new()),
         };
 
         state.sync_term().unwrap();
@@ -226,7 +226,7 @@ impl AppState {
     }
 
     pub fn log(&mut self, level: LogLevel, msg: String) {
-        self.logs.push(LogEntry {
+        self.logs.lock().unwrap().push(LogEntry {
             level: level,
             time: SystemTime::now(),
             msg: msg,
