@@ -45,7 +45,6 @@ pub fn handle_keypress(key: &KeyEvent, state: &mut AppState) -> Result<()> {
                     Option::Some(term) => {
                         let term_string = format!("{term}");
                         let len = term_string.chars().count();
-                        eprintln!("handle_keypress: {term_string} (len = {len})");
                         state.mode = InputMode::Term(term_string.clone(), term_string, len);
                     }
                 },

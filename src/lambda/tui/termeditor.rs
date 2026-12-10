@@ -17,8 +17,7 @@ use crate::lambda::{
 
 pub fn render_term_window(state: &AppState, frame: &mut Frame, rect: &Rect) {
     match &state.mode {
-        InputMode::Term(orig, sofar, index) => {
-            eprintln!("mode = {orig}, {sofar} ({}), {index}", sofar.len());
+        InputMode::Term(_, sofar, index) => {
             let term_valid = match Term::parse(sofar) {
                 Ok(_) => true,
                 Err(_) => false,
@@ -48,7 +47,7 @@ pub fn render_term_window(state: &AppState, frame: &mut Frame, rect: &Rect) {
                 }
             }
 
-            let line = if after.len() == 0 {
+            let line = if cursor.len() == 0 {
                 Line::from(vec![
                     Span::raw(sofar),
                     Span::styled(

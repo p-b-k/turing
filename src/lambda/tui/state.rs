@@ -149,10 +149,7 @@ impl AppState {
         match &self.mode {
             InputMode::Term(orig, sofar, index) => {
                 let len = sofar.chars().count();
-                eprintln!(
-                    "term_move_right: sofar = {sofar}, len = {len}, index = {index}, amount = {amount}"
-                );
-                if index + amount > len {
+                if index + amount < len {
                     // TODO: See if this can be updated in place
                     self.mode = InputMode::Term(orig.clone(), sofar.clone(), index + amount);
                 } else {
@@ -168,10 +165,6 @@ impl AppState {
     pub fn term_move_left(&mut self, amount: usize) {
         match &self.mode {
             InputMode::Term(orig, sofar, index) => {
-                let len = sofar.chars().count();
-                eprintln!(
-                    "term_move_lef: sofar = {sofar}, len = {len}, index = {index}, amount = {amount}"
-                );
                 if *index > amount {
                     // TODO: See if this can be updated in place
                     self.mode = InputMode::Term(orig.clone(), sofar.clone(), index - amount);
