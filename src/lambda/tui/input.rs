@@ -5,19 +5,44 @@
 use color_eyre::eyre::{Result, bail};
 use crossterm::event::{KeyCode, KeyEvent};
 
-use crate::lambda::tui::{
-    logs::LogLevel,
-    state::{AppState, InputMode},
+use crate::lambda::{
+    tui::{ logs::LogLevel, state::{AppState, InputMode} },
+    term::LAMBDA_CHAR
+    
+
 };
+
+fn insert_at(source : &String, newchar: char, index : usize) -> String {
+    let mut out = String::new();
+    
+    for (char_index, ch) in source.chars().enumerate() {
+        if char_index == index {
+            out.push(newchar);
+        }
+
+        out.push(ch);
+    }
+
+    out
+    
+}
 
 pub fn handle_keypress(key: &KeyEvent, state: &mut AppState) -> Result<()> {
     match &mut state.mode {
-        InputMode::Term(_, _, _) => {
+        InputMode::Term(orig, sofar, index) => {
             match key.code {
                 KeyCode::Enter => state.mode = InputMode::Menu,
                 KeyCode::Esc => state.mode = InputMode::Menu,
                 KeyCode::Left => state.term_move_left(1),
                 KeyCode::Right => state.term_move_right(1),
+                KeyCode::Char('\\') => 
+                        state.mode = InputMode::Term(orig.clone(), insert_at(sofar, LAMBDA_CHAR, *index), *index + 1),
+                KeyCode::Char(c) => 
+                    if c.is_ascii_lowercase() {
+                        state.mode = InputMode::Term(orig.clone(), insert_at(sofar, c, *index), *index + 1);
+                    } else {
+                        // Do Nothing
+                }
                 // TODO
                 _ => {
                     // Do Nothing
