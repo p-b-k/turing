@@ -13,18 +13,24 @@ use crate::lambda::{
 };
 
 fn insert_at(source : &String, newchar: char, index : usize) -> String {
-    let mut out = String::new();
+    if index < source.chars().count() {
+        let mut out = String::new();
     
-    for (char_index, ch) in source.chars().enumerate() {
-        if char_index == index {
-            out.push(newchar);
+        for (char_index, ch) in source.chars().enumerate() {
+            if char_index == index {
+                out.push(newchar);
+            }
+
+            out.push(ch);
         }
 
-        out.push(ch);
-    }
-
-    out
+        out
     
+    } else {
+        let mut out = source.clone();
+        out.push(newchar);
+        out
+    }
 }
 
 fn delete_from(source : &String, index : usize) -> String {
