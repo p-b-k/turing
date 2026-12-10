@@ -19,7 +19,7 @@ pub enum LPath {
 
 impl LPath {
     pub fn extract(&self, term: &Term) -> Result<Term> {
-        eprintln!("extract: self = {self}, term = {term}");
+        // eprintln!("extract: self = {self}, term = {term}");
         match self {
             Self::End => match term {
                 _ => Ok(term.clone()),

@@ -53,8 +53,8 @@ impl MenuItem {
             }
             Self::Beta(path) => {
                 if let Some(term) = &state.term {
-                    eprintln!("MenuItem::to_string: path = {path}, term = {term}");
-                    eprintln!("MenuItem::to_string: extracted term = {:?}", path.extract(term));
+                    // eprintln!("MenuItem::to_string: path = {path}, term = {term}");
+                    // eprintln!("MenuItem::to_string: extracted term = {:?}", path.extract(term));
                     match path.extract(term) {
                         Ok(Term::Appl(abs, _)) => {
                             match abs.as_ref() {
@@ -123,7 +123,7 @@ pub fn list_available_menu_items<'a>(state: &mut AppState) -> Vec<MenuItem> {
 
         if state.bopen {
             for b in &state.betas {
-                eprintln!("list_available_menu_items: {b}");
+                // eprintln!("list_available_menu_items: {b}");
                 entries.push(LogEntry {
                     level: LogLevel::Info,
                     time: SystemTime::now(),
