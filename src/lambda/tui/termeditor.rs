@@ -51,11 +51,12 @@ pub fn render_term_window(state: &AppState, frame: &mut Frame, rect: &Rect) {
                 Line::from(vec![
                     Span::raw(sofar),
                     Span::styled(
-                        "*",
+                        " ",
                         Style::new()
                             .fg(state.cfg.term_hl)
                             .bold()
-                            .add_modifier(Modifier::SLOW_BLINK),
+                            .add_modifier(Modifier::SLOW_BLINK)
+                            .add_modifier(Modifier::REVERSED),
                     ),
                 ])
             } else {
@@ -66,7 +67,8 @@ pub fn render_term_window(state: &AppState, frame: &mut Frame, rect: &Rect) {
                         Style::new()
                             .fg(state.cfg.term_hl)
                             .bold()
-                            .add_modifier(Modifier::SLOW_BLINK),
+                            .add_modifier(Modifier::SLOW_BLINK)
+                            .add_modifier(Modifier::REVERSED),
                     ),
                     Span::raw(after),
                     Span::raw(" "),
