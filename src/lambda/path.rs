@@ -19,25 +19,26 @@ pub enum LPath {
 
 impl LPath {
     pub fn extract(&self, term: &Term) -> Result<Term> {
+        eprintln!("extract: self = {self}, term = {term}");
         match self {
             Self::End => match term {
                 _ => Ok(term.clone()),
             },
             Self::Left(next) => match term {
                 Term::Appl(x, _) => next.as_ref().extract(x),
-                _ => bail!("extract failed, expected Appl, found {term}"),
+                _ => bail!("extract of Left failed, expected Appl, found {term}"),
             },
             Self::Right(next) => match term {
                 Term::Appl(_, x) => next.as_ref().extract(x),
-                _ => bail!("extract failed, expected Appl, found {term}"),
+                _ => bail!("extract of Right failed, expected Appl, found {term}"),
             },
             Self::Var => match term {
                 Term::Abs(x, _) => Ok(Term::Var(*x)),
-                _ => bail!("extract failed, expected Abs, found {term}"),
+                _ => bail!("extract of Var failed, expected Abs, found {term}"),
             },
             Self::Body(next) => match term {
                 Term::Abs(_, x) => next.as_ref().extract(x),
-                _ => bail!("extract failed, expected Abs, found {term}"),
+                _ => bail!("extract of failed, expected Body, found {term}"),
             },
         }
     }
@@ -164,7 +165,7 @@ mod tests {
             format!("<_{LAMBDA_CHAR}")
         );
 
-        // bail!("Forcing Failure")
+        bail!("Forcing Failure");
         Ok(())
     }
 }

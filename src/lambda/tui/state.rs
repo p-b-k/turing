@@ -322,7 +322,7 @@ fn walk_betas(term: &Term, path: RPath, vec: &mut Vec<LPath>) -> Result<()> {
                     // TODO: add to vec
                     let lpath = path.reverse();
                     vec.push(lpath);
-                    walk_betas(b.as_ref(), RPath::Body(Box::new(path.clone())), vec)?;
+                    walk_betas(b.as_ref(), RPath::Left(Box::new(RPath::Body(Box::new(path.clone())))), vec)?;
                 }
                 Term::Appl(_, _) => {
                     walk_betas(left.as_ref(), RPath::Left(Box::new(path.clone())), vec)?;
@@ -392,22 +392,22 @@ mod tests {
         let term = Term::parse(&input).unwrap();
         let betas = get_betas(&term)?;
         assert_eq!(2, betas.len());
-        let path1 = LPath::Left(Box::new(LPath::End));
+        let path1 = LPath::End;
+        let path2 = LPath::Left(Box::new(LPath::Body(Box::new(LPath::End))));
+
         println!(
             "path 1 : {term} / {path1} = {}",
             path1.extract(term.as_ref())?
         );
         assert_eq!(path1, betas[0]);
 
-        let path2 = LPath::Right(Box::new(LPath::End));
-        println!(
-            "path 2 : {term} / {path2} = {}",
-            path2.extract(term.as_ref())?
-        );
+        println!("path 2 : {term} / {path2}");
+        println!("path 2 :  resolves to {}", path2.extract(term.as_ref())?);
+        // println!("path 2 : expected path = {path2}");
+        // println!("path 2 : actual path = {}", betas[1]);
         assert_eq!(path2, betas[1]);
 
         // Fail for output
-        assert_eq!(term, Term::parse(DEMO_EXPR)?);
         // assert_eq!("Yes", "No");
 
         Ok(())

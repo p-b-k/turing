@@ -53,6 +53,8 @@ impl MenuItem {
             }
             Self::Beta(path) => {
                 if let Some(term) = &state.term {
+                    eprintln!("MenuItem::to_string: path = {path}, term = {term}");
+                    eprintln!("MenuItem::to_string: extracted term = {:?}", path.extract(term));
                     match path.extract(term) {
                         Ok(Term::Appl(abs, _)) => {
                             match abs.as_ref() {
@@ -63,10 +65,12 @@ impl MenuItem {
                             }
                         }
                         Ok(_) => {
-                            format!("Error: expected Application, found {term}")
+                            eprintln!("Error: expected Application, found {term}");
+                            format!("\u{274c}")
                         }
                         Err(e) => {
-                            format!("Error: {e}")                            
+                            eprintln!("Error: {e}");
+                            format!("\u{274c}")
                         }
                     }
                 } else {
@@ -119,6 +123,7 @@ pub fn list_available_menu_items<'a>(state: &mut AppState) -> Vec<MenuItem> {
 
         if state.bopen {
             for b in &state.betas {
+                eprintln!("list_available_menu_items: {b}");
                 entries.push(LogEntry {
                     level: LogLevel::Info,
                     time: SystemTime::now(),
