@@ -5,54 +5,84 @@
 use ratatui::{
     Frame,
     layout::Rect,
-    style::{Color, Style},
-    widgets::{Block, Borders, BorderType, Padding, Paragraph},
+    style::{Color, Modifier, Style},
+    text::{Line, Span},
+    widgets::{Block, BorderType, Borders, Padding, Paragraph},
 };
 
 use crate::lambda::{
     term::Term,
-    tui::state::{AppState, InputMode}
+    tui::state::{AppState, InputMode},
 };
 
-const CURSOR_ARROW: char = '\u{1f449}';
-
 pub fn render_term_window(state: &AppState, frame: &mut Frame, rect: &Rect) {
-    // state.log(
-    //     LogLevel::Info,
-    //     format!(
-    //         "rendering term: mode = {:?}, term = {:?}",
-    //         state.mode, state.term
-    //     ),
-    // );
     match &state.mode {
-        InputMode::Term(_orig, sofar, index) => {
-            let mut pointer = String::new();
+        InputMode::Term(orig, sofar, index) => {
+            eprintln!("mode = {orig}, {sofar} ({}), {index}", sofar.len());
+            let term_valid = match Term::parse(sofar) {
+                Ok(_) => true,
+                Err(_) => false,
+            };
 
-            for i in 0..sofar.len() {
-                if i == *index {
-                    pointer.push(CURSOR_ARROW);
+            let top_color = if term_valid {
+                Color::LightGreen
+            } else {
+                Color::Red
+            };
+
+            let mut before = String::new();
+            let mut cursor = String::new();
+            let mut after = String::new();
+
+            // let ch = sofar.chars().nth(*index).unwrap();
+            // let (byte_index, ch) = sofar.char_indices().nth(*index).unwrap();
+            // let end = byte_index + ch.len_utf8();
+
+            for (char_index, ch) in sofar.chars().enumerate() {
+                if char_index == *index {
+                    cursor.push(ch);
+                } else if char_index < *index {
+                    before.push(ch);
                 } else {
-                    pointer.push(' ');
+                    after.push(ch);
                 }
             }
 
-            let term_valid = match Term::parse(sofar) {
-                Ok(_) => true,
-                Err(_) =>  false
+            let line = if after.len() == 0 {
+                Line::from(vec![
+                    Span::raw(sofar),
+                    Span::styled(
+                        "*",
+                        Style::new()
+                            .fg(state.cfg.term_hl)
+                            .bold()
+                            .add_modifier(Modifier::SLOW_BLINK),
+                    ),
+                ])
+            } else {
+                Line::from(vec![
+                    Span::raw(before),
+                    Span::styled(
+                        cursor,
+                        Style::new()
+                            .fg(state.cfg.term_hl)
+                            .bold()
+                            .add_modifier(Modifier::SLOW_BLINK),
+                    ),
+                    Span::raw(after),
+                    Span::raw(" "),
+                ])
             };
 
-            let top_color = if term_valid { Color::LightGreen} else { Color::Red};
-
             frame.render_widget(
-                Paragraph::new(format!("{sofar}\n{pointer}"))
-                    .centered()
-                    .block(
-                        Block::default()
-                            .borders(Borders::ALL)
-                            .border_type(BorderType::Rounded)
-                            .border_style(Style::default().fg(top_color))
-                            .padding(Padding::top(0)),
-                    ),
+                // Paragraph::new(format!("{sofar}")).centered().block(
+                Paragraph::new(line).centered().block(
+                    Block::default()
+                        .borders(Borders::ALL)
+                        .border_type(BorderType::Rounded)
+                        .border_style(Style::default().fg(top_color))
+                        .padding(Padding::top(0)),
+                ),
                 *rect,
             )
         }

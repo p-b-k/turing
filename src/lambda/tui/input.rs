@@ -14,8 +14,10 @@ pub fn handle_keypress(key: &KeyEvent, state: &mut AppState) -> Result<()> {
     match &mut state.mode {
         InputMode::Term(_, _, _) => {
             match key.code {
-                KeyCode::Enter =>  state.mode = InputMode::Menu ,
-                KeyCode::Esc =>  state.mode = InputMode::Menu ,
+                KeyCode::Enter => state.mode = InputMode::Menu,
+                KeyCode::Esc => state.mode = InputMode::Menu,
+                KeyCode::Left => state.term_move_left(1),
+                KeyCode::Right => state.term_move_right(1),
                 // TODO
                 _ => {
                     // Do Nothing
@@ -30,10 +32,10 @@ pub fn handle_keypress(key: &KeyEvent, state: &mut AppState) -> Result<()> {
             // TODO
             match key.code {
                 KeyCode::Char('q') => state.mode = InputMode::Exit,
-                KeyCode::Char('j') => state.move_down(1),
-                KeyCode::Down => state.move_down(1),
-                KeyCode::Char('k') => state.move_up(1),
-                KeyCode::Up => state.move_up(1),
+                KeyCode::Char('j') => state.menu_move_down(1),
+                KeyCode::Down => state.menu_move_down(1),
+                KeyCode::Char('k') => state.menu_move_up(1),
+                KeyCode::Up => state.menu_move_up(1),
                 KeyCode::Char(':') => state.mode = InputMode::Cmd("".to_string(), 0),
                 KeyCode::Char(' ') => state.toggle_menu_open_action(),
                 KeyCode::Char('t') => match &state.term {
@@ -42,7 +44,8 @@ pub fn handle_keypress(key: &KeyEvent, state: &mut AppState) -> Result<()> {
                     }
                     Option::Some(term) => {
                         let term_string = format!("{term}");
-                        let len = term_string.len();
+                        let len = term_string.chars().count();
+                        eprintln!("handle_keypress: {term_string} (len = {len})");
                         state.mode = InputMode::Term(term_string.clone(), term_string, len);
                     }
                 },

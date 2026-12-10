@@ -37,6 +37,7 @@ pub struct AppConfig {
     pub main_fg: Color,
     pub menu_hl: Color,
     pub menu_bd: Color,
+    pub term_hl: Color,
 }
 
 impl AppConfig {
@@ -46,6 +47,7 @@ impl AppConfig {
             main_fg: Color::Rgb(255, 225, 155),
             menu_hl: Color::LightGreen,
             menu_bd: Color::LightGreen,
+            term_hl: Color::LightBlue,
         }
     }
 }
@@ -135,15 +137,55 @@ impl AppState {
         Ok(())
     }
 
-    pub fn move_down(&mut self, ammount: usize) {
-        if self.selected + ammount < self.menu.len() {
-            self.selected = self.selected + ammount;
+    pub fn menu_move_down(&mut self, amount: usize) {
+        if self.selected + amount < self.menu.len() {
+            self.selected = self.selected + amount;
         } else {
             self.selected = self.menu.len() - 1;
         }
     }
 
-    pub fn move_up(&mut self, ammount: usize) {
+    pub fn term_move_right(&mut self, amount: usize) {
+        match &self.mode {
+            InputMode::Term(orig, sofar, index) => {
+                let len = sofar.chars().count();
+                eprintln!(
+                    "term_move_right: sofar = {sofar}, len = {len}, index = {index}, amount = {amount}"
+                );
+                if index + amount > len {
+                    // TODO: See if this can be updated in place
+                    self.mode = InputMode::Term(orig.clone(), sofar.clone(), index + amount);
+                } else {
+                    self.mode = InputMode::Term(orig.clone(), sofar.clone(), len);
+                }
+            }
+            _ => {
+                // Do Nothing
+            }
+        }
+    }
+
+    pub fn term_move_left(&mut self, amount: usize) {
+        match &self.mode {
+            InputMode::Term(orig, sofar, index) => {
+                let len = sofar.chars().count();
+                eprintln!(
+                    "term_move_lef: sofar = {sofar}, len = {len}, index = {index}, amount = {amount}"
+                );
+                if *index > amount {
+                    // TODO: See if this can be updated in place
+                    self.mode = InputMode::Term(orig.clone(), sofar.clone(), index - amount);
+                } else {
+                    self.mode = InputMode::Term(orig.clone(), sofar.clone(), 0);
+                }
+            }
+            _ => {
+                // Do Nothing
+            }
+        }
+    }
+
+    pub fn menu_move_up(&mut self, ammount: usize) {
         if self.selected > ammount {
             self.selected = self.selected - ammount;
         } else {
@@ -290,11 +332,7 @@ fn walk_betas(term: &Term, path: RPath, vec: &mut Vec<LPath>) -> Result<()> {
                     walk_betas(b.as_ref(), RPath::Body(Box::new(path.clone())), vec)?;
                 }
                 Term::Appl(_, _) => {
-                    walk_betas(
-                        left.as_ref(),
-                        RPath::Left(Box::new(path.clone())),
-                        vec,
-                    )?;
+                    walk_betas(left.as_ref(), RPath::Left(Box::new(path.clone())), vec)?;
                 }
                 _ => {
                     // DO NOTHING
@@ -334,11 +372,17 @@ mod tests {
         let betas = get_betas(&term)?;
         assert_eq!(2, betas.len());
         let path1 = LPath::Left(Box::new(LPath::End));
-        println!("path 1 : {term} / {path1} = {}", path1.extract(term.as_ref())?);
+        println!(
+            "path 1 : {term} / {path1} = {}",
+            path1.extract(term.as_ref())?
+        );
         assert_eq!(path1, betas[0]);
 
         let path2 = LPath::Right(Box::new(LPath::End));
-        println!("path 2 : {term} / {path2} = {}", path2.extract(term.as_ref())?);
+        println!(
+            "path 2 : {term} / {path2} = {}",
+            path2.extract(term.as_ref())?
+        );
         assert_eq!(path2, betas[1]);
 
         // Fail for output
@@ -356,11 +400,17 @@ mod tests {
         let betas = get_betas(&term)?;
         assert_eq!(2, betas.len());
         let path1 = LPath::Left(Box::new(LPath::End));
-        println!("path 1 : {term} / {path1} = {}", path1.extract(term.as_ref())?);
+        println!(
+            "path 1 : {term} / {path1} = {}",
+            path1.extract(term.as_ref())?
+        );
         assert_eq!(path1, betas[0]);
 
         let path2 = LPath::Right(Box::new(LPath::End));
-        println!("path 2 : {term} / {path2} = {}", path2.extract(term.as_ref())?);
+        println!(
+            "path 2 : {term} / {path2} = {}",
+            path2.extract(term.as_ref())?
+        );
         assert_eq!(path2, betas[1]);
 
         // Fail for output
