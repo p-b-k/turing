@@ -106,6 +106,11 @@ impl AppState {
         state
     }
 
+    pub fn sync(&mut self) {
+        self.sync_term().unwrap();
+        self.menu = list_available_menu_items(self);
+    }
+
     fn set_term(&mut self, term: &Term) -> Result<()> {
         self.term = Some(term.clone());
         Ok(())

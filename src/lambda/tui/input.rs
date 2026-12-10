@@ -7,7 +7,7 @@ use crossterm::event::{KeyCode, KeyEvent};
 
 use crate::lambda::{
     tui::{ logs::LogLevel, state::{AppState, InputMode} },
-    term::LAMBDA_CHAR
+    term::{LAMBDA_CHAR, Term}
     
 
 };
@@ -27,14 +27,44 @@ fn insert_at(source : &String, newchar: char, index : usize) -> String {
     
 }
 
+fn delete_from(source : &String, index : usize) -> String {
+    let mut out = String::new();
+    
+    for (char_index, ch) in source.chars().enumerate() {
+        if char_index != index {
+            out.push(ch);
+        }
+    }
+
+    out
+}
+
+
 pub fn handle_keypress(key: &KeyEvent, state: &mut AppState) -> Result<()> {
     match &mut state.mode {
         InputMode::Term(orig, sofar, index) => {
             match key.code {
-                KeyCode::Enter => state.mode = InputMode::Menu,
+                KeyCode::Enter => {
+                    match Term::parse(sofar) {
+                        Ok(t) => {
+                            state.term = Some(t.as_ref().clone());
+                            state.sync();
+                            state.mode = InputMode::Menu;
+                        }
+                        _ => {
+                            // Do Nothing
+                        }
+                    }
+                }
                 KeyCode::Esc => state.mode = InputMode::Menu,
                 KeyCode::Left => state.term_move_left(1),
                 KeyCode::Right => state.term_move_right(1),
+                KeyCode::Delete =>
+                        state.mode = InputMode::Term(orig.clone(), delete_from(sofar, *index), *index),
+                KeyCode::Backspace=> 
+                        state.mode = InputMode::Term(orig.clone(), delete_from(sofar, *index - 1), *index - 1),
+                KeyCode::Char('.') => 
+                        state.mode = InputMode::Term(orig.clone(), insert_at(sofar, '.', *index), *index + 1),
                 KeyCode::Char('\\') => 
                         state.mode = InputMode::Term(orig.clone(), insert_at(sofar, LAMBDA_CHAR, *index), *index + 1),
                 KeyCode::Char(c) => 
