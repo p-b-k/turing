@@ -2,7 +2,6 @@
 // Application Menu Control
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-use std::time::SystemTime;
 
 use ratatui::{
     Frame,
@@ -17,7 +16,6 @@ use crate::lambda::{
     path::LPath,
     term::Term,
     tui::{
-        logs::{LogEntry, LogLevel},
         state::{AppState, FreeVar, InputMode},
     },
 };
@@ -96,45 +94,27 @@ pub fn list_available_menu_items<'a>(state: &AppState) -> Vec<MenuItem> {
     if state.free_vars.len() > 0 {
         vec.push(MenuItem::Vars);
 
-        state.log_info(format!("state.vopen = {}", state.vopen));
-        let mut entries: Vec<LogEntry> = Vec::new();
+        state.log_debug(format!("state.vopen = {}", state.vopen));
 
         if state.vopen {
             for v in &state.free_vars {
-                entries.push(LogEntry {
-                    level: LogLevel::Info,
-                    time: SystemTime::now(),
-                    msg: format!("Adding free variable"),
-                });
+                state.log_debug( format!("Adding free variable"), );
                 vec.push(MenuItem::Var(v.clone()));
             }
-        }
-
-        for e in entries {
-            state.logs.lock().unwrap().push(e);
         }
     }
 
     if state.betas.len() > 0 {
         vec.push(MenuItem::Betas);
 
-        state.log_warn(format!("state.vopen = {}", state.vopen));
-        let mut entries: Vec<LogEntry> = Vec::new();
+        state.log_debug(format!("state.vopen = {}", state.vopen));
 
         if state.bopen {
             for b in &state.betas {
                 // eprintln!("list_available_menu_items: {b}");
-                entries.push(LogEntry {
-                    level: LogLevel::Info,
-                    time: SystemTime::now(),
-                    msg: format!("Adding beta"),
-                });
+                state.log_debug(format!("Adding beta"));
                 vec.push(MenuItem::Beta(b.clone()));
             }
-        }
-
-        for e in entries {
-            state.logs.lock().unwrap().push(e);
         }
     }
 
