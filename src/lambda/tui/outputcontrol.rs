@@ -31,6 +31,8 @@ pub fn render_logs(_state: &AppState, frame: &mut Frame, rect: &Rect) {
             .block(border),
         *rect,
     );
+
+    
 }
 
 pub fn render_control_box_default(_: &AppState, frame: &mut Frame, rect: &Rect) {

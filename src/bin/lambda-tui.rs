@@ -2,7 +2,7 @@
 // GUI Terminal for lambda caclulating
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-use std::env;
+use std::{sync::{Arc, mpsc}, env,  thread};
 
 use ratatui::{
     DefaultTerminal, Frame,
@@ -14,12 +14,13 @@ use ratatui::{
 use turing::lambda::{
     term::Term,
     tui::{
-    cmdeditor::render_cmdstat_box,
-    input::handle_keypress,
-    menucontrol::{render_menu_box, list_available_menu_items},
-    outputcontrol::render_control_box,
-    state::{AppState, InputMode},
-    termeditor::render_term_window,
+        logs::{LogEntry, LLogger, start_logger},
+        cmdeditor::render_cmdstat_box,
+        input::handle_keypress,
+        menucontrol::{render_menu_box, list_available_menu_items},
+        outputcontrol::render_control_box,
+        state::{AppState, InputMode},
+        termeditor::render_term_window,
 }};
 
 fn main() -> color_eyre::Result<()> {
@@ -31,9 +32,14 @@ fn main() -> color_eyre::Result<()> {
 }
 
 fn app(terminal: &mut DefaultTerminal) -> std::io::Result<()> {
-    let mut state = AppState::demo();
+    let (tx, rx) = mpsc::channel::<LogEntry>();
+    
+    let mut state = AppState::demo(tx);
+    let logger = LLogger::from(Arc::clone(&state.logs), rx);
 
     prepare_state(&mut state);
+
+    thread::spawn(move || start_logger(&logger) );
 
     while state.mode != InputMode::Exit {
         terminal.draw(|frame| {

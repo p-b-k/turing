@@ -2,7 +2,7 @@
 // Application State
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-use std::{sync::Mutex, time::SystemTime};
+use std::{ sync::{Mutex, Arc, mpsc::Sender}, time::SystemTime};
 
 use color_eyre::eyre::Result;
 use ratatui::style::Color;
@@ -63,11 +63,12 @@ pub struct AppState {
     pub vopen: bool,
     pub bopen: bool,
     pub selected: usize,
-    pub logs: Mutex<Vec<LogEntry>>,
+    pub logs: Arc<Mutex<Vec<LogEntry>>>,
+    pub send: Sender<LogEntry>
 }
 
 impl AppState {
-    pub fn new() -> AppState {
+    pub fn new(send : Sender<LogEntry>) -> AppState {
         let mut state = AppState {
             cfg: AppConfig::default(),
             mode: InputMode::Menu,
@@ -78,7 +79,8 @@ impl AppState {
             vopen: false,
             bopen: false,
             selected: 0,
-            logs: Mutex::new(Vec::new()),
+            logs: Arc::new(Mutex::new(Vec::new())),
+            send
         };
 
         state.menu = list_available_menu_items(&mut state);
@@ -86,7 +88,7 @@ impl AppState {
         state
     }
 
-    pub fn demo() -> AppState {
+    pub fn demo(send : Sender<LogEntry>) -> AppState {
         let mut state = AppState {
             cfg: AppConfig::default(),
             mode: InputMode::Menu,
@@ -97,7 +99,8 @@ impl AppState {
             vopen: false,
             bopen: false,
             selected: 0,
-            logs: Mutex::new(Vec::new()),
+            logs: Arc::new(Mutex::new(Vec::new())),
+            send
         };
 
         state.sync_term().unwrap();
@@ -230,12 +233,21 @@ impl AppState {
         }
     }
 
-    pub fn log(&mut self, level: LogLevel, msg: String) {
-        self.logs.lock().unwrap().push(LogEntry {
+    pub fn log(&self, level: LogLevel, msg: String) {
+        let entry = LogEntry {
             level: level,
             time: SystemTime::now(),
             msg: msg,
-        });
+        };
+
+        match self.send.send(entry) {
+            Ok(_) => {
+                // Do Nothing
+            }
+            Err(_) => {
+                // Do nothing for now
+            }
+        }
     }
 
     pub fn current_menu_item(&self) -> &MenuItem {
