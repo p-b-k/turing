@@ -86,7 +86,7 @@ impl MenuItem {
     }
 }
 
-pub fn list_available_menu_items<'a>(state: &mut AppState) -> Vec<MenuItem> {
+pub fn list_available_menu_items<'a>(state: &AppState) -> Vec<MenuItem> {
     let mut vec = Vec::new();
 
     vec.push(MenuItem::Dict);

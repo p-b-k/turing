@@ -250,6 +250,27 @@ impl AppState {
         }
     }
 
+    pub fn get_logs(&self, max : usize, filter : fn (&LogEntry) -> bool)-> Vec<LogEntry> {
+        let mut out = Vec::new();
+
+        let vec = self.logs.lock().unwrap();
+
+        let mut cnt : usize = 0;
+
+        for x in vec.iter().rev() {
+            if cnt < max {
+                if filter(x) {
+                    out.push(x.clone());
+                    cnt = cnt + 1;
+                }
+            } else {
+                break;
+            }
+        }
+
+        out
+    }
+
     pub fn current_menu_item(&self) -> &MenuItem {
         if self.selected < self.menu.len() {
             &self.menu[self.selected]
