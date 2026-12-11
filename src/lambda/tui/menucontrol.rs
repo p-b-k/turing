@@ -65,11 +65,11 @@ impl MenuItem {
                             }
                         }
                         Ok(_) => {
-                            eprintln!("Error: expected Application, found {term}");
+                            state.log_error(format!("Error: expected Application, found {term}"));
                             format!("\u{274c}")
                         }
                         Err(e) => {
-                            eprintln!("Error: {e}");
+                            state.log_error(format!("Error: {e}"));
                             format!("\u{274c}")
                         }
                     }
@@ -96,7 +96,7 @@ pub fn list_available_menu_items<'a>(state: &AppState) -> Vec<MenuItem> {
     if state.free_vars.len() > 0 {
         vec.push(MenuItem::Vars);
 
-        state.log(LogLevel::Info, format!("state.vopen = {}", state.vopen));
+        state.log_info(format!("state.vopen = {}", state.vopen));
         let mut entries: Vec<LogEntry> = Vec::new();
 
         if state.vopen {
@@ -118,7 +118,7 @@ pub fn list_available_menu_items<'a>(state: &AppState) -> Vec<MenuItem> {
     if state.betas.len() > 0 {
         vec.push(MenuItem::Betas);
 
-        state.log(LogLevel::Info, format!("state.vopen = {}", state.vopen));
+        state.log_warn(format!("state.vopen = {}", state.vopen));
         let mut entries: Vec<LogEntry> = Vec::new();
 
         if state.bopen {

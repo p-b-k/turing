@@ -197,32 +197,27 @@ impl AppState {
     pub fn toggle_menu_open_action(&mut self) {
         if self.mode == InputMode::Menu {
             let item = &self.menu[self.selected].clone();
-            self.log(
-                LogLevel::Info,
+            self.log_debug(
                 format!("toggle menu item pressed on {item:?}",),
             );
             match item {
                 MenuItem::Vars => {
-                    self.log(
-                        LogLevel::Info,
+                    self.log_debug(
                         format!("Before Vars: vopen = {}", self.vopen),
                     );
                     self.vopen = !self.vopen;
                     self.menu = list_available_menu_items(self);
-                    self.log(
-                        LogLevel::Info,
+                    self.log_debug(
                         format!("After Vars: vopen = {}", self.vopen),
                     );
                 }
                 MenuItem::Betas => {
-                    self.log(
-                        LogLevel::Info,
+                    self.log_debug(
                         format!("Before Betas: bopen = {}", self.bopen),
                     );
                     self.bopen = !self.bopen;
                     self.menu = list_available_menu_items(self);
-                    self.log(
-                        LogLevel::Info,
+                    self.log_debug(
                         format!("After Betas: bopen = {}", self.bopen),
                     );
                 }
@@ -233,7 +228,7 @@ impl AppState {
         }
     }
 
-    pub fn log(&self, level: LogLevel, msg: String) {
+    fn log(&self, level: LogLevel, msg: String) {
         let entry = LogEntry {
             level: level,
             time: SystemTime::now(),
@@ -249,6 +244,11 @@ impl AppState {
             }
         }
     }
+
+    pub fn log_error(&self, msg: String) { self.log( LogLevel::Error, msg); }
+    pub fn log_info(&self, msg: String) { self.log( LogLevel::Info, msg); }
+    pub fn log_warn(&self, msg: String) { self.log( LogLevel::Warn, msg); }
+    pub fn log_debug(&self, msg: String) { self.log( LogLevel::Debug, msg); }
 
     pub fn get_logs(&self, max : usize, filter : fn (&LogEntry) -> bool)-> Vec<LogEntry> {
         let mut out = Vec::new();

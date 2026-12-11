@@ -12,7 +12,7 @@ use ratatui::{
     // widgets::{Block, BorderType, Borders, List, ListState, Padding},
 };
 
-use crate::lambda::tui::{menucontrol::MenuItem, state::AppState};
+use crate::lambda::tui::{logs::LogLevel, menucontrol::MenuItem, state::AppState};
 
 pub fn render_control_box(state: &AppState, frame: &mut Frame, rect: &Rect) {
     match state.current_menu_item() {
@@ -22,19 +22,6 @@ pub fn render_control_box(state: &AppState, frame: &mut Frame, rect: &Rect) {
 }
 
 pub fn render_logs(state: &AppState, frame: &mut Frame, rect: &Rect) {
-    // let border = Block::default()
-    //     .borders(Borders::TOP | Borders::BOTTOM | Borders::LEFT)
-    //     .border_type(BorderType::Rounded)
-    //     .title(Line::from("Log Messages").right_aligned())
-    //     .padding(Padding::left(1));
-
-    // frame.render_widget(
-    //     Paragraph::new("This is where a list of log messsages will go")
-    //         .left_aligned()
-    //         .block(border),
-    //     *rect,
-    // );
-
     let outline = Block::default()
         .borders(Borders::LEFT | Borders::TOP | Borders::BOTTOM)
         .border_type(BorderType::Rounded)
@@ -49,7 +36,14 @@ pub fn render_logs(state: &AppState, frame: &mut Frame, rect: &Rect) {
 
     let mut log_entries: Vec<String> = Vec::new();
     for x in &state.get_logs(10, |_| true) {
-        log_entries.push(x.msg.clone());
+        let icon = match x.level {
+          LogLevel::Error => "\u{274c}",
+          LogLevel::Warn => "\u{26a0}\u{fe0f}",
+          LogLevel::Info  => "\u{2705}",
+          LogLevel::Debug  => "\u{2692}\u{fe0f}",
+        };
+
+        log_entries.push(format!("{icon} {}", x.msg.clone()));
     }
 
 

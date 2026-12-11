@@ -6,7 +6,7 @@ use color_eyre::eyre::{Result, bail};
 use crossterm::event::{KeyCode, KeyEvent};
 
 use crate::lambda::{
-    tui::{ logs::LogLevel, state::{AppState, InputMode} },
+    tui::{  state::{AppState, InputMode} },
     term::{LAMBDA_CHAR, Term}
     
 
@@ -73,6 +73,10 @@ pub fn handle_keypress(key: &KeyEvent, state: &mut AppState) -> Result<()> {
                         state.mode = InputMode::Term(orig.clone(), insert_at(sofar, '.', *index), *index + 1),
                 KeyCode::Char('\\') => 
                         state.mode = InputMode::Term(orig.clone(), insert_at(sofar, LAMBDA_CHAR, *index), *index + 1),
+                KeyCode::Char('(') => 
+                        state.mode = InputMode::Term(orig.clone(), insert_at(sofar, '(', *index), *index + 1),
+                KeyCode::Char(')') => 
+                        state.mode = InputMode::Term(orig.clone(), insert_at(sofar, ')', *index), *index + 1),
                 KeyCode::Char(c) => 
                     if c.is_ascii_lowercase() {
                         state.mode = InputMode::Term(orig.clone(), insert_at(sofar, c, *index), *index + 1);
@@ -82,8 +86,7 @@ pub fn handle_keypress(key: &KeyEvent, state: &mut AppState) -> Result<()> {
                 // TODO
                 _ => {
                     // Do Nothing
-                    state.log(
-                        LogLevel::Info,
+                    state.log_debug(
                         format!("Pressed {} in term editor", key.code),
                     )
                 }
