@@ -4,11 +4,11 @@
 
 use ratatui::{
     Frame,
-    style::{Style, Modifier},
     layout::Rect,
-    text::Line,
     prelude::Stylize,
-    widgets::{Block,  Borders, BorderType, Padding, Paragraph, List, ListState},
+    style::{Modifier, Style},
+    text::Line,
+    widgets::{Block, BorderType, Borders, List, ListState, Padding, Paragraph},
     // widgets::{Block, BorderType, Borders, List, ListState, Padding},
 };
 
@@ -26,7 +26,11 @@ pub fn render_logs(state: &AppState, frame: &mut Frame, rect: &Rect) {
         .borders(Borders::LEFT | Borders::TOP | Borders::BOTTOM)
         .border_type(BorderType::Rounded)
         // .border_style(Style::default().fg(outline_color))
-        .title(Line::from("Log Messages").right_aligned().fg(state.cfg.main_fg))
+        .title(
+            Line::from("Log Messages")
+                .right_aligned()
+                .fg(state.cfg.main_fg),
+        )
         .padding(Padding::left(1));
     let highlight = Style::default()
         // .fg(outline_color)
@@ -35,17 +39,17 @@ pub fn render_logs(state: &AppState, frame: &mut Frame, rect: &Rect) {
     list_state.select(Some(state.selected));
 
     let mut log_entries: Vec<String> = Vec::new();
-    for x in &state.get_logs(10, |_| true) {
+    let l = state.log_level.clone();
+    for x in &state.get_logs(10, |m| m.level <= l) {
         let icon = match x.level {
-          LogLevel::Error => "\u{274c}",
-          LogLevel::Warn => "\u{26a0}\u{fe0f}",
-          LogLevel::Info  => "\u{2705}",
-          LogLevel::Debug  => "\u{2692}\u{fe0f}",
+            LogLevel::Error => "\u{274c}",
+            LogLevel::Warn => "\u{26a0}\u{fe0f}",
+            LogLevel::Info => "\u{2705}",
+            LogLevel::Debug => "\u{2692}\u{fe0f}",
         };
 
         log_entries.push(format!("{icon} {}", x.msg.clone()));
     }
-
 
     let list = List::new(log_entries)
         .block(outline)
@@ -53,7 +57,6 @@ pub fn render_logs(state: &AppState, frame: &mut Frame, rect: &Rect) {
         .highlight_style(highlight);
 
     frame.render_stateful_widget(&list, *rect, &mut list_state);
-    
 }
 
 pub fn render_control_box_default(_: &AppState, frame: &mut Frame, rect: &Rect) {

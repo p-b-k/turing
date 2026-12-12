@@ -2,22 +2,19 @@
 // Application Menu Control
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-
 use ratatui::{
     Frame,
     layout::Rect,
+    prelude::Stylize,
     style::{Modifier, Style},
     text::Line,
-    prelude::Stylize,
     widgets::{Block, BorderType, Borders, List, ListState, Padding},
 };
 
 use crate::lambda::{
     path::LPath,
     term::Term,
-    tui::{
-        state::{AppState, FreeVar, InputMode},
-    },
+    tui::state::{AppState, FreeVar, InputMode},
 };
 
 const MENU_ARROW: &str = "\u{1f449} ";
@@ -54,16 +51,17 @@ impl MenuItem {
                     // eprintln!("MenuItem::to_string: path = {path}, term = {term}");
                     // eprintln!("MenuItem::to_string: extracted term = {:?}", path.extract(term));
                     match path.extract(term) {
-                        Ok(Term::Appl(abs, _)) => {
-                            match abs.as_ref() {
-                                Term::Abs(q, _) => format!("  {q}"),
-                                _ => format!(
+                        Ok(Term::Appl(abs, _)) => match abs.as_ref() {
+                            Term::Abs(q, _) => format!("  {q}"),
+                            _ => format!(
                                 "Expected Application whose first term is an Abstraction, instead first term is {abs}"
-                                )
-                            }
-                        }
-                        Ok(_) => {
-                            state.log_error(format!("Error: expected Application, found {term}"));
+                            ),
+                        },
+                        Ok(t) => {
+                            state.log_error(format!(
+                                "Error: expected Application at {path}, found {} ({t})",
+                                t.type_name()
+                            ));
                             format!("\u{274c}")
                         }
                         Err(e) => {
@@ -98,7 +96,7 @@ pub fn list_available_menu_items<'a>(state: &AppState) -> Vec<MenuItem> {
 
         if state.vopen {
             for v in &state.free_vars {
-                state.log_debug( format!("Adding free variable"), );
+                state.log_debug(format!("Adding free variable"));
                 vec.push(MenuItem::Var(v.clone()));
             }
         }
@@ -128,7 +126,7 @@ pub fn list_available_menu_items<'a>(state: &AppState) -> Vec<MenuItem> {
 pub fn render_menu_box(state: &AppState, frame: &mut Frame, rect: &Rect) {
     let (outline_color, menu_mode) = match state.mode {
         InputMode::Menu => (state.cfg.menu_bd, true),
-        _ => (state.cfg.main_fg, false)
+        _ => (state.cfg.main_fg, false),
     };
     let outline = Block::default()
         .borders(Borders::ALL)
@@ -148,7 +146,7 @@ pub fn render_menu_box(state: &AppState, frame: &mut Frame, rect: &Rect) {
         menu_items.push(x.to_string(state));
     }
 
-    let select_indicator = if menu_mode {MENU_ARROW} else {"   "};
+    let select_indicator = if menu_mode { MENU_ARROW } else { "   " };
     let list = List::new(menu_items)
         .block(outline)
         .highlight_symbol(select_indicator)

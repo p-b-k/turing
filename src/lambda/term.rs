@@ -308,6 +308,15 @@ impl Term {
             }
         }
     }
+
+    pub fn type_name(&self) -> &'static str {
+        match self {
+            Self::Var(_) => "Variable",
+            Self::Name(_) => "Name",
+            Self::Appl(_, _) => "Application",
+            Self::Abs(_, _) => "Abstraction",
+        }
+    }
 }
 
 pub fn remove(ch: char, vars: &Vec<char>) -> Vec<char> {

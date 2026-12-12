@@ -4,7 +4,7 @@
 
 use color_eyre::eyre::{Result, bail};
 
-use crate::lambda::term::{LAMBDA_CHAR, Term};
+use crate::lambda::term::Term;
 
 use std::fmt::{Display, Formatter, Result as FmtResult};
 
@@ -26,19 +26,31 @@ impl LPath {
             },
             Self::Left(next) => match term {
                 Term::Appl(x, _) => next.as_ref().extract(x),
-                _ => bail!("extract of Left failed, expected Appl, found {term}"),
+                _ => bail!(
+                    "extract of Left failed, expected Appl, found {}, ({term})",
+                    term.type_name()
+                ),
             },
             Self::Right(next) => match term {
                 Term::Appl(_, x) => next.as_ref().extract(x),
-                _ => bail!("extract of Right failed, expected Appl, found {term}"),
+                _ => bail!(
+                    "extract of Right failed, expected Appl, found {} ({term})",
+                    term.type_name()
+                ),
             },
             Self::Var => match term {
                 Term::Abs(x, _) => Ok(Term::Var(*x)),
-                _ => bail!("extract of Var failed, expected Abs, found {term}"),
+                _ => bail!(
+                    "extract of Var failed, expected Abs, found {} ({term})",
+                    term.type_name()
+                ),
             },
             Self::Body(next) => match term {
                 Term::Abs(_, x) => next.as_ref().extract(x),
-                _ => bail!("extract of failed, expected Body, found {term}"),
+                _ => bail!(
+                    "extract of Body failed, expected Abs, found {} ({term})",
+                    term.type_name()
+                ),
             },
         }
     }
@@ -92,12 +104,19 @@ fn as_string(path: &LPath) -> String {
     //     },
     //     LPath::Right(n) => format!("(_{})", as_string(n.as_ref())),
     // }
+    // match path {
+    //     LPath::End => format!("|"),
+    //     LPath::Var => format!("{LAMBDA_CHAR}"),
+    //     LPath::Body(n) => format!("_{}", as_string(n.as_ref())),
+    //     LPath::Left(n) => format!("<{}", as_string(n.as_ref())),
+    //     LPath::Right(n) => format!(">{}", as_string(n.as_ref())),
+    // }
     match path {
-        LPath::End => format!("|"),
-        LPath::Var => format!("{LAMBDA_CHAR}"),
-        LPath::Body(n) => format!("_{}", as_string(n.as_ref())),
-        LPath::Left(n) => format!("<{}", as_string(n.as_ref())),
-        LPath::Right(n) => format!(">{}", as_string(n.as_ref()))
+        LPath::End => format!(""),
+        LPath::Var => format!("v"),
+        LPath::Body(n) => format!("b{}", as_string(n.as_ref())),
+        LPath::Left(n) => format!("l{}", as_string(n.as_ref())),
+        LPath::Right(n) => format!("r{}", as_string(n.as_ref())),
     }
 }
 
@@ -124,22 +143,28 @@ mod tests {
             )))))),
             path.as_ref()
         );
-        assert_eq!(format!("{path}"), format!("<<>|") );
+        assert_eq!(format!("{path}"), format!("llr"));
+
         let term = Term::parse("axbc")?;
         println!("test_path_parser: term = {term}");
         assert_eq!(_var('x').as_ref(), &path.extract(term.as_ref())?);
+
         let term = Term::parse("ax(xy)c")?;
         println!("test_path_parser: term = {term}");
         assert_eq!(_var('x').as_ref(), &path.extract(term.as_ref())?);
+
         let term = Term::parse("(\\x.yxz)x(xy)c")?;
         println!("test_path_parser: term = {term}");
         assert_eq!(_var('x').as_ref(), &path.extract(term.as_ref())?);
+
         let term = Term::parse("(\\x.yxz)(\\z.yz)(xy)c")?;
         println!("test_path_parser: term = {term}");
         assert_eq!(
             _abs('z', _appl(_var('y'), _var('z'))).as_ref(),
             &path.extract(term.as_ref())?
         );
+        //
+        //   (\x.xy)c((\a.y)\a)\c.bc(abc)
 
         println!("test_path_parser: calling 2");
         let path = LPath::parse("llv")?;
@@ -148,10 +173,7 @@ mod tests {
             &LPath::Left(Box::new(LPath::Left(Box::new(LPath::Var)))),
             path.as_ref()
         );
-        assert_eq!(
-            format!("{path}"),
-            format!("<<{LAMBDA_CHAR}")
-        );
+        assert_eq!(format!("{path}"), format!("llv"));
 
         println!("test_path_parser: spec = lbv, calling 3");
         let path = LPath::parse("lbv")?;
@@ -160,12 +182,9 @@ mod tests {
             &LPath::Left(Box::new(LPath::Body(Box::new(LPath::Var)))),
             path.as_ref()
         );
-        assert_eq!(
-            format!("{path}"),
-            format!("<_{LAMBDA_CHAR}")
-        );
+        assert_eq!(format!("{path}"), format!("lbv"));
 
-        bail!("Forcing Failure");
+        // bail!("Forcing Failure");
         Ok(())
     }
 }

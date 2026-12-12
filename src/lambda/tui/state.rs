@@ -2,10 +2,14 @@
 // Application State
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-use std::{ sync::{Mutex, Arc, mpsc::Sender}, time::SystemTime};
+use std::{
+    sync::{Arc, Mutex, mpsc::Sender},
+    time::SystemTime,
+};
 
 use color_eyre::eyre::Result;
 use ratatui::style::Color;
+use std::fmt::{Display, Formatter, Result as FmtResult};
 
 use crate::lambda::{
     path::LPath,
@@ -64,11 +68,12 @@ pub struct AppState {
     pub bopen: bool,
     pub selected: usize,
     pub logs: Arc<Mutex<Vec<LogEntry>>>,
-    pub send: Sender<LogEntry>
+    pub log_level: LogLevel,
+    pub send: Sender<LogEntry>,
 }
 
 impl AppState {
-    pub fn new(send : Sender<LogEntry>) -> AppState {
+    pub fn new(send: Sender<LogEntry>) -> AppState {
         let mut state = AppState {
             cfg: AppConfig::default(),
             mode: InputMode::Menu,
@@ -80,7 +85,8 @@ impl AppState {
             bopen: false,
             selected: 0,
             logs: Arc::new(Mutex::new(Vec::new())),
-            send
+            log_level: LogLevel::Warn,
+            send,
         };
 
         state.menu = list_available_menu_items(&mut state);
@@ -88,7 +94,7 @@ impl AppState {
         state
     }
 
-    pub fn demo(send : Sender<LogEntry>) -> AppState {
+    pub fn demo(send: Sender<LogEntry>) -> AppState {
         let mut state = AppState {
             cfg: AppConfig::default(),
             mode: InputMode::Menu,
@@ -100,7 +106,8 @@ impl AppState {
             bopen: false,
             selected: 0,
             logs: Arc::new(Mutex::new(Vec::new())),
-            send
+            log_level: LogLevel::Warn,
+            send,
         };
 
         state.sync_term().unwrap();
@@ -197,29 +204,19 @@ impl AppState {
     pub fn toggle_menu_open_action(&mut self) {
         if self.mode == InputMode::Menu {
             let item = &self.menu[self.selected].clone();
-            self.log_debug(
-                format!("toggle menu item pressed on {item:?}",),
-            );
+            self.log_debug(format!("toggle menu item pressed on {item:?}",));
             match item {
                 MenuItem::Vars => {
-                    self.log_debug(
-                        format!("Before Vars: vopen = {}", self.vopen),
-                    );
+                    self.log_debug(format!("Before Vars: vopen = {}", self.vopen));
                     self.vopen = !self.vopen;
                     self.menu = list_available_menu_items(self);
-                    self.log_debug(
-                        format!("After Vars: vopen = {}", self.vopen),
-                    );
+                    self.log_debug(format!("After Vars: vopen = {}", self.vopen));
                 }
                 MenuItem::Betas => {
-                    self.log_debug(
-                        format!("Before Betas: bopen = {}", self.bopen),
-                    );
+                    self.log_debug(format!("Before Betas: bopen = {}", self.bopen));
                     self.bopen = !self.bopen;
                     self.menu = list_available_menu_items(self);
-                    self.log_debug(
-                        format!("After Betas: bopen = {}", self.bopen),
-                    );
+                    self.log_debug(format!("After Betas: bopen = {}", self.bopen));
                 }
                 _ => {
                     // DO NOTHING
@@ -245,17 +242,29 @@ impl AppState {
         }
     }
 
-    pub fn log_error(&self, msg: String) { self.log( LogLevel::Error, msg); }
-    pub fn log_info(&self, msg: String) { self.log( LogLevel::Info, msg); }
-    pub fn log_warn(&self, msg: String) { self.log( LogLevel::Warn, msg); }
-    pub fn log_debug(&self, msg: String) { self.log( LogLevel::Debug, msg); }
+    pub fn log_error(&self, msg: String) {
+        self.log(LogLevel::Error, msg);
+    }
+    pub fn log_info(&self, msg: String) {
+        self.log(LogLevel::Info, msg);
+    }
+    pub fn log_warn(&self, msg: String) {
+        self.log(LogLevel::Warn, msg);
+    }
+    pub fn log_debug(&self, msg: String) {
+        self.log(LogLevel::Debug, msg);
+    }
 
-    pub fn get_logs(&self, max : usize, filter : fn (&LogEntry) -> bool)-> Vec<LogEntry> {
+    // pub fn get_logs(&self, max: usize, filter: fn(&LogEntry) -> bool) -> Vec<LogEntry> {
+    pub fn get_logs<F>(&self, max: usize, filter: F) -> Vec<LogEntry>
+    where
+        F: Fn(&LogEntry) -> bool,
+    {
         let mut out = Vec::new();
 
         let vec = self.logs.lock().unwrap();
 
-        let mut cnt : usize = 0;
+        let mut cnt: usize = 0;
 
         for x in vec.iter().rev() {
             if cnt < max {
@@ -288,13 +297,33 @@ enum RPath {
     Body(Box<RPath>),
 }
 
+fn as_string(path: &RPath) -> String {
+    match path {
+        RPath::Start => format!(""),
+        RPath::Body(n) => format!("b{}", as_string(n.as_ref())),
+        RPath::Left(n) => format!("l{}", as_string(n.as_ref())),
+        RPath::Right(n) => format!("r{}", as_string(n.as_ref())),
+    }
+}
+
+impl Display for RPath {
+    fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
+        write!(f, "{}", as_string(self))
+    }
+}
+
 impl RPath {
     fn reverse(&self) -> LPath {
+        Self::reverse_walk(&self, LPath::End)
+    }
+
+    fn reverse_walk(&self, sofar: LPath) -> LPath {
+        // eprintln!("reverse_walk: sofar = {sofar}");
         match self {
-            Self::Start => LPath::End,
-            Self::Left(prev) => LPath::Left(Box::new(prev.reverse())),
-            Self::Right(prev) => LPath::Right(Box::new(prev.reverse())),
-            Self::Body(prev) => LPath::Body(Box::new(prev.reverse())),
+            Self::Start => sofar,
+            Self::Left(prev) => prev.reverse_walk(LPath::Left(Box::new(sofar))),
+            Self::Right(prev) => prev.reverse_walk(LPath::Right(Box::new(sofar))),
+            Self::Body(prev) => prev.reverse_walk(LPath::Body(Box::new(sofar))),
         }
     }
 }
@@ -351,16 +380,20 @@ pub fn get_betas(term: &Term) -> Result<Vec<LPath>> {
 }
 
 fn walk_betas(term: &Term, path: RPath, vec: &mut Vec<LPath>) -> Result<()> {
+    // eprintln!("walk_betas: path = {path}, term = {term}");
+    // eprintln!("walk_betas: vec = {vec:?}");
     match term {
         Term::Var(_) => Ok(()),
         Term::Name(_) => Ok(()),
         Term::Appl(left, right) => {
             match left.as_ref() {
                 Term::Abs(_, b) => {
-                    // TODO: add to vec
-                    let lpath = path.reverse();
-                    vec.push(lpath);
-                    walk_betas(b.as_ref(), RPath::Left(Box::new(RPath::Body(Box::new(path.clone())))), vec)?;
+                    // eprintln!("walk_betas: pushing {}", path.reverse());
+                    // eprintln!("walk_betas: extracted value: {}", term);
+                    vec.push(path.reverse());
+
+                    let lpath = RPath::Body(Box::new(RPath::Left(Box::new(path.clone()))));
+                    walk_betas(b.as_ref(), lpath, vec)?;
                 }
                 Term::Appl(_, _) => {
                     walk_betas(left.as_ref(), RPath::Left(Box::new(path.clone())), vec)?;
@@ -428,6 +461,86 @@ mod tests {
         // Simple one beta expression
         let input = "(\\f.(\\x.f(xx))\\x.f(xx))a";
         let term = Term::parse(&input).unwrap();
+
+        // potential beta
+        assert_eq!(
+            Term::parse("(\\f.(\\x.f(xx))\\x.f(xx))a")?.as_ref(),
+            &LPath::parse("")?.extract(term.as_ref())?
+        );
+        assert_eq!(
+            Term::parse("\\f.(\\x.f(xx))\\x.f(xx)")?.as_ref(),
+            &LPath::parse("l")?.extract(term.as_ref())?
+        );
+        assert_eq!(
+            Term::parse("f")?.as_ref(),
+            &LPath::parse("lv")?.extract(term.as_ref())?
+        );
+        // potential beta
+        assert_eq!(
+            Term::parse("(\\x.f(xx))\\x.f(xx)")?.as_ref(),
+            &LPath::parse("lb")?.extract(term.as_ref())?
+        );
+        assert_eq!(
+            Term::parse("\\x.f(xx)")?.as_ref(),
+            &LPath::parse("lbl")?.extract(term.as_ref())?
+        );
+        assert_eq!(
+            Term::parse("x")?.as_ref(),
+            &LPath::parse("lblv")?.extract(term.as_ref())?
+        );
+        assert_eq!(
+            Term::parse("f(xx)")?.as_ref(),
+            &LPath::parse("lblb")?.extract(term.as_ref())?
+        );
+        assert_eq!(
+            Term::parse("f")?.as_ref(),
+            &LPath::parse("lblbl")?.extract(term.as_ref())?
+        );
+        assert_eq!(
+            Term::parse("xx")?.as_ref(),
+            &LPath::parse("lblbr")?.extract(term.as_ref())?
+        );
+        assert_eq!(
+            Term::parse("x")?.as_ref(),
+            &LPath::parse("lblbrl")?.extract(term.as_ref())?
+        );
+        assert_eq!(
+            Term::parse("x")?.as_ref(),
+            &LPath::parse("lblbrr")?.extract(term.as_ref())?
+        );
+        assert_eq!(
+            Term::parse("\\x.f(xx)")?.as_ref(),
+            &LPath::parse("lbr")?.extract(term.as_ref())?
+        );
+        assert_eq!(
+            Term::parse("x")?.as_ref(),
+            &LPath::parse("lbrv")?.extract(term.as_ref())?
+        );
+        assert_eq!(
+            Term::parse("f(xx)")?.as_ref(),
+            &LPath::parse("lbrb")?.extract(term.as_ref())?
+        );
+        assert_eq!(
+            Term::parse("f")?.as_ref(),
+            &LPath::parse("lbrbl")?.extract(term.as_ref())?
+        );
+        assert_eq!(
+            Term::parse("xx")?.as_ref(),
+            &LPath::parse("lbrbr")?.extract(term.as_ref())?
+        );
+        assert_eq!(
+            Term::parse("x")?.as_ref(),
+            &LPath::parse("lbrbrl")?.extract(term.as_ref())?
+        );
+        assert_eq!(
+            Term::parse("x")?.as_ref(),
+            &LPath::parse("lbrbrr")?.extract(term.as_ref())?
+        );
+        assert_eq!(
+            Term::parse("a")?.as_ref(),
+            &LPath::parse("r")?.extract(term.as_ref())?
+        );
+
         let betas = get_betas(&term)?;
         assert_eq!(2, betas.len());
         let path1 = LPath::End;
@@ -441,12 +554,318 @@ mod tests {
 
         println!("path 2 : {term} / {path2}");
         println!("path 2 :  resolves to {}", path2.extract(term.as_ref())?);
-        // println!("path 2 : expected path = {path2}");
-        // println!("path 2 : actual path = {}", betas[1]);
+        println!("path 2 : expected path = {path2}");
+        println!("path 2 : actual path = {}", betas[1]);
         assert_eq!(path2, betas[1]);
 
         // Fail for output
         // assert_eq!("Yes", "No");
+
+        Ok(())
+    }
+
+    #[test]
+    fn check_failing_test() -> Result<()> {
+        // Simple one beta expression
+        let input = "(\\x.xy)c((\\a.y)a)\\c.bc(abc)";
+        let term = Term::parse(&input).unwrap();
+
+        // Test Extraction
+        assert_eq!(
+            Term::parse(input)?.as_ref(),
+            &LPath::parse("")?.extract(term.as_ref())?
+        );
+        assert_eq!(
+            Term::parse("(\\x.xy)c((\\a.y)a)")?.as_ref(),
+            &LPath::parse("l")?.extract(term.as_ref())?
+        );
+        // beta available
+        assert_eq!(
+            Term::parse("(\\x.xy)c")?.as_ref(),
+            &LPath::parse("ll")?.extract(term.as_ref())?
+        );
+        assert_eq!(
+            Term::parse("\\x.xy")?.as_ref(),
+            &LPath::parse("lll")?.extract(term.as_ref())?
+        );
+        assert_eq!(
+            Term::parse("x")?.as_ref(),
+            &LPath::parse("lllv")?.extract(term.as_ref())?
+        );
+        assert_eq!(
+            Term::parse("xy")?.as_ref(),
+            &LPath::parse("lllb")?.extract(term.as_ref())?
+        );
+        assert_eq!(
+            Term::parse("x")?.as_ref(),
+            &LPath::parse("lllbl")?.extract(term.as_ref())?
+        );
+        assert_eq!(
+            Term::parse("y")?.as_ref(),
+            &LPath::parse("lllbr")?.extract(term.as_ref())?
+        );
+        assert_eq!(
+            Term::parse("c")?.as_ref(),
+            &LPath::parse("llr")?.extract(term.as_ref())?
+        );
+        // beta available
+        assert_eq!(
+            Term::parse("(\\a.y)a")?.as_ref(),
+            &LPath::parse("lr")?.extract(term.as_ref())?
+        );
+        assert_eq!(
+            Term::parse("\\a.y")?.as_ref(),
+            &LPath::parse("lrl")?.extract(term.as_ref())?
+        );
+        assert_eq!(
+            Term::parse("a")?.as_ref(),
+            &LPath::parse("lrlv")?.extract(term.as_ref())?
+        );
+        assert_eq!(
+            Term::parse("y")?.as_ref(),
+            &LPath::parse("lrlb")?.extract(term.as_ref())?
+        );
+        assert_eq!(
+            Term::parse("a")?.as_ref(),
+            &LPath::parse("lrr")?.extract(term.as_ref())?
+        );
+        assert_eq!(
+            Term::parse("\\c.bc(abc)")?.as_ref(),
+            &LPath::parse("r")?.extract(term.as_ref())?
+        );
+        assert_eq!(
+            Term::parse("c")?.as_ref(),
+            &LPath::parse("rv")?.extract(term.as_ref())?
+        );
+        assert_eq!(
+            Term::parse("bc(abc)")?.as_ref(),
+            &LPath::parse("rb")?.extract(term.as_ref())?
+        );
+        assert_eq!(
+            Term::parse("bc")?.as_ref(),
+            &LPath::parse("rbl")?.extract(term.as_ref())?
+        );
+        assert_eq!(
+            Term::parse("b")?.as_ref(),
+            &LPath::parse("rbll")?.extract(term.as_ref())?
+        );
+        assert_eq!(
+            Term::parse("c")?.as_ref(),
+            &LPath::parse("rblr")?.extract(term.as_ref())?
+        );
+        assert_eq!(
+            Term::parse("abc")?.as_ref(),
+            &LPath::parse("rbr")?.extract(term.as_ref())?
+        );
+        assert_eq!(
+            Term::parse("ab")?.as_ref(),
+            &LPath::parse("rbrl")?.extract(term.as_ref())?
+        );
+        assert_eq!(
+            Term::parse("a")?.as_ref(),
+            &LPath::parse("rbrll")?.extract(term.as_ref())?
+        );
+        assert_eq!(
+            Term::parse("b")?.as_ref(),
+            &LPath::parse("rbrlr")?.extract(term.as_ref())?
+        );
+        assert_eq!(
+            Term::parse("c")?.as_ref(),
+            &LPath::parse("rbrr")?.extract(term.as_ref())?
+        );
+
+        // Now test betas
+        let betas = get_betas(&term)?;
+        assert_eq!(2, betas.len());
+        let path1 = LPath::parse("ll")?;
+        let path2 = LPath::parse("lr")?;
+
+        println!(
+            "path 1 : {term} / {path1} = {}",
+            path1.extract(term.as_ref())?
+        );
+        assert_eq!(path1.as_ref(), &betas[0]);
+
+        println!("path 2 : {term} / {path2}");
+        println!("path 2 :  resolves to {}", path2.extract(term.as_ref())?);
+        println!("path 2 : expected path = {path2}");
+        println!("path 2 : actual path = {}", betas[1]);
+        assert_eq!(path2.as_ref(), &betas[1]);
+
+        // Fail for output
+        // assert_eq!("Yes", "No");
+
+        Ok(())
+    }
+
+    #[test]
+    fn a_parse_test() -> Result<()> {
+        let term = Term::parse("a")?;
+
+        assert_eq!(term.as_ref(), &LPath::parse("")?.extract(term.as_ref())?);
+
+        Ok(())
+    }
+
+    #[test]
+    fn ab_parse_test() -> Result<()> {
+        let term = Term::parse("ab")?;
+        assert_eq!(
+            Term::parse("ab")?.as_ref(),
+            &LPath::parse("")?.extract(term.as_ref())?
+        );
+        assert_eq!(
+            Term::parse("a")?.as_ref(),
+            &LPath::parse("l")?.extract(term.as_ref())?
+        );
+        assert_eq!(
+            Term::parse("b")?.as_ref(),
+            &LPath::parse("r")?.extract(term.as_ref())?
+        );
+
+        Ok(())
+    }
+
+    #[test]
+    fn abc_parse_test() -> Result<()> {
+        let term = Term::parse("abc")?;
+        assert_eq!(
+            Term::parse("abc")?.as_ref(),
+            &LPath::parse("")?.extract(term.as_ref())?
+        );
+        assert_eq!(
+            Term::parse("ab")?.as_ref(),
+            &LPath::parse("l")?.extract(term.as_ref())?
+        );
+        assert_eq!(
+            Term::parse("c")?.as_ref(),
+            &LPath::parse("r")?.extract(term.as_ref())?
+        );
+        assert_eq!(
+            Term::parse("a")?.as_ref(),
+            &LPath::parse("ll")?.extract(term.as_ref())?
+        );
+        assert_eq!(
+            Term::parse("b")?.as_ref(),
+            &LPath::parse("lr")?.extract(term.as_ref())?
+        );
+
+        Ok(())
+    }
+
+    #[test]
+    fn la_bc_parse_test() -> Result<()> {
+        let term = Term::parse("\\a.bc")?;
+        assert_eq!(
+            Term::parse("\\a.bc")?.as_ref(),
+            &LPath::parse("")?.extract(term.as_ref())?
+        );
+        assert_eq!(
+            Term::parse("a")?.as_ref(),
+            &LPath::parse("v")?.extract(term.as_ref())?
+        );
+        assert_eq!(
+            Term::parse("bc")?.as_ref(),
+            &LPath::parse("b")?.extract(term.as_ref())?
+        );
+        assert_eq!(
+            Term::parse("b")?.as_ref(),
+            &LPath::parse("bl")?.extract(term.as_ref())?
+        );
+        assert_eq!(
+            Term::parse("c")?.as_ref(),
+            &LPath::parse("br")?.extract(term.as_ref())?
+        );
+
+        Ok(())
+    }
+
+    #[test]
+    fn la_bcd_parse_test() -> Result<()> {
+        let term = Term::parse("\\a.bcd")?;
+        assert_eq!(
+            Term::parse("\\a.bcd")?.as_ref(),
+            &LPath::parse("")?.extract(term.as_ref())?
+        );
+        assert_eq!(
+            Term::parse("a")?.as_ref(),
+            &LPath::parse("v")?.extract(term.as_ref())?
+        );
+        assert_eq!(
+            Term::parse("bcd")?.as_ref(),
+            &LPath::parse("b")?.extract(term.as_ref())?
+        );
+        assert_eq!(
+            Term::parse("bc")?.as_ref(),
+            &LPath::parse("bl")?.extract(term.as_ref())?
+        );
+        assert_eq!(
+            Term::parse("d")?.as_ref(),
+            &LPath::parse("br")?.extract(term.as_ref())?
+        );
+        assert_eq!(
+            Term::parse("b")?.as_ref(),
+            &LPath::parse("bll")?.extract(term.as_ref())?
+        );
+        assert_eq!(
+            Term::parse("c")?.as_ref(),
+            &LPath::parse("blr")?.extract(term.as_ref())?
+        );
+
+        Ok(())
+    }
+
+    #[test]
+    fn xla_bcd_parse_test() -> Result<()> {
+        let term = Term::parse("x\\a.bcd")?;
+        assert_eq!(
+            Term::parse("x\\a.bcd")?.as_ref(),
+            &LPath::parse("")?.extract(term.as_ref())?
+        );
+        assert_eq!(
+            Term::parse("x")?.as_ref(),
+            &LPath::parse("l")?.extract(term.as_ref())?
+        );
+        assert_eq!(
+            Term::parse("\\a.bcd")?.as_ref(),
+            &LPath::parse("r")?.extract(term.as_ref())?
+        );
+        assert_eq!(
+            Term::parse("a")?.as_ref(),
+            &LPath::parse("rv")?.extract(term.as_ref())?
+        );
+        assert_eq!(
+            Term::parse("bcd")?.as_ref(),
+            &LPath::parse("rb")?.extract(term.as_ref())?
+        );
+        assert_eq!(
+            Term::parse("bc")?.as_ref(),
+            &LPath::parse("rbl")?.extract(term.as_ref())?
+        );
+        assert_eq!(
+            Term::parse("d")?.as_ref(),
+            &LPath::parse("rbr")?.extract(term.as_ref())?
+        );
+        assert_eq!(
+            Term::parse("b")?.as_ref(),
+            &LPath::parse("rbll")?.extract(term.as_ref())?
+        );
+        assert_eq!(
+            Term::parse("c")?.as_ref(),
+            &LPath::parse("rblr")?.extract(term.as_ref())?
+        );
+
+        Ok(())
+    }
+
+    #[test]
+    fn rpath_reverse_test() -> Result<()> {
+        let rpath = RPath::Left(Box::new(RPath::Left(Box::new(RPath::Right(Box::new(
+            RPath::Start,
+        ))))));
+        let lpath = LPath::parse("rll")?;
+
+        assert_eq!(&rpath.reverse(), lpath.as_ref());
 
         Ok(())
     }
