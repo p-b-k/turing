@@ -3,19 +3,17 @@
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 use color_eyre::eyre::{Result, bail};
-use crossterm::event::{KeyCode, KeyEvent};
+use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 
 use crate::lambda::{
-    tui::{  state::{AppState, InputMode} },
-    term::{LAMBDA_CHAR, Term}
-    
-
+    term::{LAMBDA_CHAR, Term},
+    tui::state::{AppState, InputMode},
 };
 
-fn insert_at(source : &String, newchar: char, index : usize) -> String {
+fn insert_at(source: &String, newchar: char, index: usize) -> String {
     if index < source.chars().count() {
         let mut out = String::new();
-    
+
         for (char_index, ch) in source.chars().enumerate() {
             if char_index == index {
                 out.push(newchar);
@@ -25,7 +23,6 @@ fn insert_at(source : &String, newchar: char, index : usize) -> String {
         }
 
         out
-    
     } else {
         let mut out = source.clone();
         out.push(newchar);
@@ -33,9 +30,9 @@ fn insert_at(source : &String, newchar: char, index : usize) -> String {
     }
 }
 
-fn delete_from(source : &String, index : usize) -> String {
+fn delete_from(source: &String, index: usize) -> String {
     let mut out = String::new();
-    
+
     for (char_index, ch) in source.chars().enumerate() {
         if char_index != index {
             out.push(ch);
@@ -44,7 +41,6 @@ fn delete_from(source : &String, index : usize) -> String {
 
     out
 }
-
 
 pub fn handle_keypress(key: &KeyEvent, state: &mut AppState) -> Result<()> {
     match &mut state.mode {
@@ -65,30 +61,58 @@ pub fn handle_keypress(key: &KeyEvent, state: &mut AppState) -> Result<()> {
                 KeyCode::Esc => state.mode = InputMode::Menu,
                 KeyCode::Left => state.term_move_left(1),
                 KeyCode::Right => state.term_move_right(1),
-                KeyCode::Delete =>
-                        state.mode = InputMode::Term(orig.clone(), delete_from(sofar, *index), *index),
-                KeyCode::Backspace=> 
-                        state.mode = InputMode::Term(orig.clone(), delete_from(sofar, *index - 1), *index - 1),
-                KeyCode::Char('.') => 
-                        state.mode = InputMode::Term(orig.clone(), insert_at(sofar, '.', *index), *index + 1),
-                KeyCode::Char('\\') => 
-                        state.mode = InputMode::Term(orig.clone(), insert_at(sofar, LAMBDA_CHAR, *index), *index + 1),
-                KeyCode::Char('(') => 
-                        state.mode = InputMode::Term(orig.clone(), insert_at(sofar, '(', *index), *index + 1),
-                KeyCode::Char(')') => 
-                        state.mode = InputMode::Term(orig.clone(), insert_at(sofar, ')', *index), *index + 1),
-                KeyCode::Char(c) => 
+                KeyCode::Delete => {
+                    state.mode = InputMode::Term(orig.clone(), delete_from(sofar, *index), *index)
+                }
+                KeyCode::Backspace => {
+                    if *index > 0 {
+                        state.mode = InputMode::Term(
+                            orig.clone(),
+                            delete_from(sofar, *index - 1),
+                            *index - 1,
+                        )
+                    }
+                }
+                KeyCode::Char('.') => {
+                    state.mode =
+                        InputMode::Term(orig.clone(), insert_at(sofar, '.', *index), *index + 1)
+                }
+                KeyCode::Char('\\') => {
+                    state.mode = InputMode::Term(
+                        orig.clone(),
+                        insert_at(sofar, LAMBDA_CHAR, *index),
+                        *index + 1,
+                    )
+                }
+                KeyCode::Char('(') => {
+                    state.mode =
+                        InputMode::Term(orig.clone(), insert_at(sofar, '(', *index), *index + 1)
+                }
+                KeyCode::Char(')') => {
+                    state.mode =
+                        InputMode::Term(orig.clone(), insert_at(sofar, ')', *index), *index + 1)
+                }
+                KeyCode::Char(c) => {
                     if c.is_ascii_lowercase() {
-                        state.mode = InputMode::Term(orig.clone(), insert_at(sofar, c, *index), *index + 1);
+                        if key.modifiers.contains(KeyModifiers::CONTROL) {
+                            // TODO: Add things like terminal handling stuff
+                        } else if key.modifiers.contains(KeyModifiers::ALT) {
+                            // TODO: Add things like more terminal handling stuff
+                        } else {
+                            state.mode = InputMode::Term(
+                                orig.clone(),
+                                insert_at(sofar, c, *index),
+                                *index + 1,
+                            );
+                        }
                     } else {
                         // Do Nothing
+                    }
                 }
                 // TODO
                 _ => {
                     // Do Nothing
-                    state.log_debug(
-                        format!("Pressed {} in term editor", key.code),
-                    )
+                    state.log_debug(format!("Pressed {} in term editor", key.code))
                 }
             }
         }
