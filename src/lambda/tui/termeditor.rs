@@ -11,8 +11,11 @@ use ratatui::{
 };
 
 use crate::lambda::{
-    term::Term,
-    tui::state::{AppState, InputMode},
+    term::{LAMBDA_CHAR, Term},
+    tui::{
+        menucontrol::MenuItem,
+        state::{AppState, FreeVar, InputMode},
+    },
 };
 
 pub fn render_term_window(state: &AppState, frame: &mut Frame, rect: &Rect) {
@@ -32,10 +35,6 @@ pub fn render_term_window(state: &AppState, frame: &mut Frame, rect: &Rect) {
             let mut before = String::new();
             let mut cursor = String::new();
             let mut after = String::new();
-
-            // let ch = sofar.chars().nth(*index).unwrap();
-            // let (byte_index, ch) = sofar.char_indices().nth(*index).unwrap();
-            // let end = byte_index + ch.len_utf8();
 
             for (char_index, ch) in sofar.chars().enumerate() {
                 if char_index == *index {
@@ -76,7 +75,6 @@ pub fn render_term_window(state: &AppState, frame: &mut Frame, rect: &Rect) {
             };
 
             frame.render_widget(
-                // Paragraph::new(format!("{sofar}")).centered().block(
                 Paragraph::new(line).centered().block(
                     Block::default()
                         .borders(Borders::ALL)
@@ -87,19 +85,103 @@ pub fn render_term_window(state: &AppState, frame: &mut Frame, rect: &Rect) {
                 *rect,
             )
         }
-        _ => match &state.term {
-            Option::None => frame.render_widget(
-                Paragraph::new("")
-                    .centered()
-                    .block(Block::default().padding(Padding::top(1))),
-                *rect,
-            ),
-            Option::Some(term) => frame.render_widget(
-                Paragraph::new(format!("{term}"))
-                    .centered()
-                    .block(Block::default().padding(Padding::top(1))),
-                *rect,
-            ),
+        InputMode::Menu => match &state.menu[state.selected] {
+            MenuItem::Var(fv) => {
+                let spans = get_free_variable_spans(&state.term, fv);
+                let line = Line::from(spans);
+
+                frame.render_widget(
+                    Paragraph::new(line).centered().block(
+                        Block::default()
+                            // .borders(Borders::ALL)
+                            // .border_type(BorderType::Rounded)
+                            // .border_style(Style::default().fg(top_color))
+                            .padding(Padding::top(1)),
+                    ),
+                    *rect,
+                )
+            }
+            _ => {
+                frame.render_widget(
+                    Paragraph::new(format!("{} ", state.term))
+                        .centered()
+                        .block(Block::default().padding(Padding::top(1))),
+                    *rect,
+                );
+            }
         },
+        _ => frame.render_widget(
+            Paragraph::new(" ")
+                .centered()
+                .block(Block::default().padding(Padding::top(1))),
+            *rect,
+        ),
+    }
+}
+
+fn get_free_variable_spans<'a>(term: &Term, free_var: &FreeVar) -> Vec<Span<'a>> {
+    let v = free_var.var;
+    let mut sofar = String::new();
+    let mut vec: Vec<Span<'a>> = Vec::new();
+
+    walk_free_vars(term, v, &mut sofar, &mut vec);
+    vec.push(Span::raw(sofar));
+    vec.push(Span::raw(" "));
+
+    vec
+}
+
+fn walk_free_vars<'a>(term: &Term, v: char, sofar: &mut String, vec: &mut Vec<Span<'a>>) {
+    match term {
+        Term::Appl(left, right) => {
+            match left.as_ref() {
+                Term::Abs(_, _) => {
+                    sofar.push('(');
+                    walk_free_vars(left.as_ref(), v, sofar, vec);
+                    sofar.push(')');
+                }
+                _ => {
+                    walk_free_vars(left.as_ref(), v, sofar, vec);
+                }
+            }
+            match right.as_ref() {
+                Term::Appl(_, _) => {
+                    sofar.push('(');
+                    walk_free_vars(right.as_ref(), v, sofar, vec);
+                    sofar.push(')');
+                }
+                _ => {
+                    walk_free_vars(right.as_ref(), v, sofar, vec);
+                }
+            }
+        }
+        Term::Abs(c, body) => {
+            sofar.push(LAMBDA_CHAR);
+            sofar.push(*c);
+            sofar.push('.');
+            if *c == v {
+                sofar.push_str(format!("{body}").as_str());
+            } else {
+                walk_free_vars(body.as_ref(), v, sofar, vec);
+            }
+        }
+        Term::Var(c) => {
+            if *c == v {
+                vec.push(Span::raw(sofar.clone()));
+                vec.push(Span::styled(
+                    format!("{c}"),
+                    Style::new()
+                        .fg(Color::LightCyan)
+                        .bold()
+                        .add_modifier(Modifier::SLOW_BLINK),
+                ));
+                sofar.truncate(0);
+            } else {
+                sofar.push(*c);
+            }
+        }
+        Term::Name(c) => {
+            sofar.push(*c);
+        }
     }
 }

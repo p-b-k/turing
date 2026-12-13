@@ -49,7 +49,7 @@ pub fn handle_keypress(key: &KeyEvent, state: &mut AppState) -> Result<()> {
                 KeyCode::Enter => {
                     match Term::parse(sofar) {
                         Ok(t) => {
-                            state.term = Some(t.as_ref().clone());
+                            state.term = t.as_ref().clone();
                             state.sync();
                             state.mode = InputMode::Menu;
                         }
@@ -126,16 +126,11 @@ pub fn handle_keypress(key: &KeyEvent, state: &mut AppState) -> Result<()> {
                 KeyCode::Up => state.menu_move_up(1),
                 KeyCode::Char(':') => state.mode = InputMode::Cmd("".to_string(), 0),
                 KeyCode::Char(' ') => state.toggle_menu_open_action(),
-                KeyCode::Char('t') => match &state.term {
-                    Option::None => {
-                        state.mode = InputMode::Term(String::new(), String::new(), 0);
-                    }
-                    Option::Some(term) => {
-                        let term_string = format!("{term}");
-                        let len = term_string.chars().count();
-                        state.mode = InputMode::Term(term_string.clone(), term_string, len);
-                    }
-                },
+                KeyCode::Char('t') => {
+                    let term_string = format!("{}", state.term);
+                    let len = term_string.chars().count();
+                    state.mode = InputMode::Term(term_string.clone(), term_string, len);
+                }
                 // KeyCode::Char('+') => {
                 //     state.bopen = true;
                 //     state.vopen = true;

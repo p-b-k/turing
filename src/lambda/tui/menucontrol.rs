@@ -46,33 +46,25 @@ impl MenuItem {
                 let open = if state.bopen { '\u{2796}' } else { '\u{2795}' };
                 format!("{open} Betas ({})", state.betas.len())
             }
-            Self::Beta(path) => {
-                if let Some(term) = &state.term {
-                    // eprintln!("MenuItem::to_string: path = {path}, term = {term}");
-                    // eprintln!("MenuItem::to_string: extracted term = {:?}", path.extract(term));
-                    match path.extract(term) {
-                        Ok(Term::Appl(abs, _)) => match abs.as_ref() {
-                            Term::Abs(q, _) => format!("  {q}"),
-                            _ => format!(
-                                "Expected Application whose first term is an Abstraction, instead first term is {abs}"
-                            ),
-                        },
-                        Ok(t) => {
-                            state.log_error(format!(
-                                "Error: expected Application at {path}, found {} ({t})",
-                                t.type_name()
-                            ));
-                            format!("\u{274c}")
-                        }
-                        Err(e) => {
-                            state.log_error(format!("Error: {e}"));
-                            format!("\u{274c}")
-                        }
-                    }
-                } else {
-                    format!("Can't get here")
+            Self::Beta(path) => match path.extract(&state.term) {
+                Ok(Term::Appl(abs, _)) => match abs.as_ref() {
+                    Term::Abs(q, _) => format!("  {q}"),
+                    _ => format!(
+                        "Expected Application whose first term is an Abstraction, instead first term is {abs}"
+                    ),
+                },
+                Ok(t) => {
+                    state.log_error(format!(
+                        "Error: expected Application at {path}, found {} ({t})",
+                        t.type_name()
+                    ));
+                    format!("\u{274c}")
                 }
-            }
+                Err(e) => {
+                    state.log_error(format!("Error: {e}"));
+                    format!("\u{274c}")
+                }
+            },
             Self::Dict => "Dictionary".to_string(),
             Self::Hist => "History".to_string(),
             Self::Help => "Help".to_string(),

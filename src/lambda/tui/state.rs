@@ -60,7 +60,7 @@ impl AppConfig {
 pub struct AppState {
     pub cfg: AppConfig,
     pub mode: InputMode,
-    pub term: Option<Term>,
+    pub term: Term,
     pub free_vars: Vec<FreeVar>,
     pub betas: Vec<LPath>,
     pub menu: Vec<MenuItem>,
@@ -77,7 +77,7 @@ impl AppState {
         let mut state = AppState {
             cfg: AppConfig::default(),
             mode: InputMode::Menu,
-            term: None,
+            term: Term::parse("x").unwrap().as_ref().clone(),
             free_vars: Vec::new(),
             betas: Vec::new(),
             menu: Vec::new(),
@@ -98,7 +98,7 @@ impl AppState {
         let mut state = AppState {
             cfg: AppConfig::default(),
             mode: InputMode::Menu,
-            term: Some(Term::parse(DEMO_EXPR).unwrap().as_ref().clone()),
+            term: Term::parse(DEMO_EXPR).unwrap().as_ref().clone(),
             free_vars: Vec::new(),
             betas: Vec::new(),
             menu: Vec::new(),
@@ -122,21 +122,13 @@ impl AppState {
     }
 
     fn set_term(&mut self, term: &Term) -> Result<()> {
-        self.term = Some(term.clone());
+        self.term = term.clone();
         Ok(())
     }
 
     pub fn sync_term(&mut self) -> Result<()> {
-        match &self.term {
-            Option::None => {
-                self.free_vars = Vec::new();
-                self.betas = Vec::new();
-            }
-            Option::Some(t) => {
-                self.free_vars = get_free_paths(&t)?;
-                self.betas = get_betas(&t)?;
-            }
-        }
+        self.free_vars = get_free_paths(&self.term)?;
+        self.betas = get_betas(&self.term)?;
         Ok(())
     }
 
@@ -144,11 +136,6 @@ impl AppState {
         self.set_term(term)?;
         self.sync_term()?;
 
-        Ok(())
-    }
-    pub fn clear(&mut self) -> Result<()> {
-        self.term = None;
-        self.sync_term()?;
         Ok(())
     }
 
