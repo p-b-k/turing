@@ -277,7 +277,7 @@ impl AppState {
 }
 
 #[derive(Debug, Clone, PartialEq)]
-enum RPath {
+pub enum RPath {
     Start,
     Left(Box<RPath>),
     Right(Box<RPath>),
@@ -300,7 +300,7 @@ impl Display for RPath {
 }
 
 impl RPath {
-    fn reverse(&self) -> LPath {
+    pub fn reverse(&self) -> LPath {
         Self::reverse_walk(&self, LPath::End)
     }
 

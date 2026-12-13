@@ -2,6 +2,7 @@
 // Lambda Term Editor
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
+use color_eyre::eyre::{Result, bail};
 use ratatui::{
     Frame,
     layout::Rect,
@@ -11,10 +12,11 @@ use ratatui::{
 };
 
 use crate::lambda::{
+    path::LPath,
     term::{LAMBDA_CHAR, Term},
     tui::{
         menucontrol::MenuItem,
-        state::{AppState, FreeVar, InputMode},
+        state::{AppState, InputMode, RPath},
     },
 };
 
@@ -87,17 +89,31 @@ pub fn render_term_window(state: &AppState, frame: &mut Frame, rect: &Rect) {
         }
         InputMode::Menu => match &state.menu[state.selected] {
             MenuItem::Var(fv) => {
-                let spans = get_free_variable_spans(&state.term, fv);
+                let mut spans = get_free_variable_spans(&state.term, fv.var);
+                spans.push(Span::raw(" "));
                 let line = Line::from(spans);
 
                 frame.render_widget(
-                    Paragraph::new(line).centered().block(
-                        Block::default()
-                            // .borders(Borders::ALL)
-                            // .border_type(BorderType::Rounded)
-                            // .border_style(Style::default().fg(top_color))
-                            .padding(Padding::top(1)),
-                    ),
+                    Paragraph::new(line)
+                        .centered()
+                        .block(Block::default().padding(Padding::top(1))),
+                    *rect,
+                )
+            }
+            MenuItem::Beta(lpath) => {
+                let spans = match get_beta_spans(&state.term, lpath) {
+                    Ok(s) => s.clone(),
+                    Err(e) => {
+                        state.log_error(format!("{e}"));
+                        vec![Span::raw(format!("{}", state.term))]
+                    }
+                };
+                let line = Line::from(spans);
+
+                frame.render_widget(
+                    Paragraph::new(line)
+                        .centered()
+                        .block(Block::default().padding(Padding::top(1))),
                     *rect,
                 )
             }
@@ -119,39 +135,63 @@ pub fn render_term_window(state: &AppState, frame: &mut Frame, rect: &Rect) {
     }
 }
 
-fn get_free_variable_spans<'a>(term: &Term, free_var: &FreeVar) -> Vec<Span<'a>> {
-    let v = free_var.var;
+fn get_free_variable_spans<'a>(term: &Term, v: char) -> Vec<Span<'a>> {
+    let freestyle = Style::new()
+        .fg(Color::LightCyan)
+        .bold()
+        // .add_modifier(Modifier::SLOW_BLINK)
+        // .add_modifier(Modifier::UNDERLINED)
+    ;
+
+    format_free_variables(term, v, Option::None, Option::Some(freestyle))
+}
+
+fn format_free_variables<'a>(
+    term: &Term,
+    v: char,
+    normal: Option<Style>,
+    free: Option<Style>,
+) -> Vec<Span<'a>> {
     let mut sofar = String::new();
     let mut vec: Vec<Span<'a>> = Vec::new();
 
-    walk_free_vars(term, v, &mut sofar, &mut vec);
-    vec.push(Span::raw(sofar));
-    vec.push(Span::raw(" "));
+    walk_free_vars(term, v, &mut sofar, &mut vec, normal, free);
+    vec.push(match normal {
+        Option::None => Span::raw(sofar),
+        Option::Some(s) => Span::styled(sofar, s),
+    });
 
     vec
 }
 
-fn walk_free_vars<'a>(term: &Term, v: char, sofar: &mut String, vec: &mut Vec<Span<'a>>) {
+fn walk_free_vars<'a>(
+    term: &Term,
+    v: char,
+    sofar: &mut String,
+    vec: &mut Vec<Span<'a>>,
+    normal: Option<Style>,
+    free: Option<Style>,
+) {
     match term {
         Term::Appl(left, right) => {
             match left.as_ref() {
                 Term::Abs(_, _) => {
                     sofar.push('(');
-                    walk_free_vars(left.as_ref(), v, sofar, vec);
+                    walk_free_vars(left.as_ref(), v, sofar, vec, normal, free);
                     sofar.push(')');
                 }
                 _ => {
-                    walk_free_vars(left.as_ref(), v, sofar, vec);
+                    walk_free_vars(left.as_ref(), v, sofar, vec, normal, free);
                 }
             }
             match right.as_ref() {
                 Term::Appl(_, _) => {
                     sofar.push('(');
-                    walk_free_vars(right.as_ref(), v, sofar, vec);
+                    walk_free_vars(right.as_ref(), v, sofar, vec, normal, free);
                     sofar.push(')');
                 }
                 _ => {
-                    walk_free_vars(right.as_ref(), v, sofar, vec);
+                    walk_free_vars(right.as_ref(), v, sofar, vec, normal, free);
                 }
             }
         }
@@ -162,19 +202,19 @@ fn walk_free_vars<'a>(term: &Term, v: char, sofar: &mut String, vec: &mut Vec<Sp
             if *c == v {
                 sofar.push_str(format!("{body}").as_str());
             } else {
-                walk_free_vars(body.as_ref(), v, sofar, vec);
+                walk_free_vars(body.as_ref(), v, sofar, vec, normal, free);
             }
         }
         Term::Var(c) => {
             if *c == v {
-                vec.push(Span::raw(sofar.clone()));
-                vec.push(Span::styled(
-                    format!("{c}"),
-                    Style::new()
-                        .fg(Color::LightCyan)
-                        .bold()
-                        .add_modifier(Modifier::SLOW_BLINK),
-                ));
+                vec.push(match normal {
+                    Option::None => Span::raw(sofar.clone()),
+                    Option::Some(s) => Span::styled(sofar.clone(), s),
+                });
+                vec.push(match free {
+                    Option::None => Span::raw(format!("{c}")),
+                    Option::Some(s) => Span::styled(format!("{c}"), s),
+                });
                 sofar.truncate(0);
             } else {
                 sofar.push(*c);
@@ -184,4 +224,166 @@ fn walk_free_vars<'a>(term: &Term, v: char, sofar: &mut String, vec: &mut Vec<Sp
             sofar.push(*c);
         }
     }
+}
+
+fn format_path<'a, F>(term: &Term, path: &LPath, fmt: F) -> Result<Vec<Span<'a>>>
+where
+    F: Fn(&Term) -> Result<Vec<Span<'a>>>,
+{
+    let mut spans = Vec::new();
+    let mut output = String::new();
+
+    format_path_to_string(term, path, &RPath::Start, &fmt, &mut output, &mut spans)?;
+    spans.push(Span::raw(output));
+
+    Ok(spans)
+}
+
+fn format_path_to_string<'a, F>(
+    term: &Term,
+    fpath: &LPath,
+    rpath: &RPath,
+    fmt: &F,
+    output: &mut String,
+    spans: &mut Vec<Span<'a>>,
+) -> Result<()>
+where
+    F: Fn(&Term) -> Result<Vec<Span<'a>>>,
+{
+    let lpath = rpath.reverse();
+    if fpath == &lpath {
+        // eprintln!("[{fpath}] == [{lpath}]");
+        spans.push(Span::raw(output.clone()));
+        output.truncate(0);
+        let fmt_spans = fmt(term)?;
+        spans.extend_from_slice(&fmt_spans);
+    } else {
+        // eprintln!("[{fpath}] != [{lpath}]");
+        match term {
+            Term::Var(x) => {
+                output.push(*x);
+            }
+            Term::Name(x) => {
+                output.push(*x);
+            }
+            Term::Appl(left, right) => {
+                match left.as_ref() {
+                    Term::Var(c) => {
+                        output.push(*c);
+                    }
+                    Term::Name(c) => {
+                        output.push(*c);
+                    }
+                    Term::Appl(_, _) => {
+                        format_path_to_string(
+                            left,
+                            fpath,
+                            &RPath::Left(Box::new(rpath.clone())),
+                            fmt,
+                            output,
+                            spans,
+                        )?;
+                    }
+                    Term::Abs(_, _) => {
+                        output.push('(');
+                        // left.format_path_to_string(output);
+                        format_path_to_string(
+                            left,
+                            fpath,
+                            &RPath::Left(Box::new(rpath.clone())),
+                            fmt,
+                            output,
+                            spans,
+                        )?;
+                        output.push(')');
+                    }
+                }
+                match right.as_ref() {
+                    Term::Var(c) => {
+                        output.push(*c);
+                    }
+                    Term::Name(c) => {
+                        output.push(*c);
+                    }
+                    Term::Appl(_, _) => {
+                        output.push('(');
+                        // right.format_path_to_string(output);
+                        format_path_to_string(
+                            right,
+                            fpath,
+                            &RPath::Right(Box::new(rpath.clone())),
+                            fmt,
+                            output,
+                            spans,
+                        )?;
+                        output.push(')');
+                    }
+                    Term::Abs(_, _) => {
+                        // right.format_path_to_string(output);
+                        format_path_to_string(
+                            right,
+                            fpath,
+                            &RPath::Right(Box::new(rpath.clone())),
+                            fmt,
+                            output,
+                            spans,
+                        )?;
+                    }
+                }
+            }
+            Term::Abs(var, body) => {
+                output.push(LAMBDA_CHAR);
+                output.push(*var);
+                output.push('.');
+                // term.format_path_to_string(output);
+                format_path_to_string(
+                    body,
+                    fpath,
+                    &RPath::Body(Box::new(rpath.clone())),
+                    fmt,
+                    output,
+                    spans,
+                )?;
+            }
+        }
+    }
+
+    Ok(())
+}
+
+fn get_beta_spans<'a>(term: &Term, path: &LPath) -> Result<Vec<Span<'a>>> {
+    let bg = Color::Rgb(8, 30, 87);
+    let fg = Color::Rgb(155, 215, 25);
+    let hl = Color::Rgb(55, 125, 255);
+    let bstyle = Style::new().bg(bg).fg(fg);
+    let fstyle = Style::new()
+        .bg(bg)
+        .fg(hl)
+        .bold()
+        .add_modifier(Modifier::UNDERLINED);
+    let vstyle = Style::new().fg(Color::LightCyan);
+    let rstyle = Style::new().bold().add_modifier(Modifier::UNDERLINED);
+    format_path(term, path, |term| match term {
+        Term::Appl(left, right) => match left.as_ref() {
+            Term::Abs(var, body) => {
+                let mut vec = Vec::new();
+
+                vec.push(Span::raw(format!("(")));
+                vec.push(Span::styled(format!("{LAMBDA_CHAR}{var}"), vstyle));
+                vec.push(Span::raw(format!(".")));
+                vec.extend_from_slice(&format_free_variables(
+                    body,
+                    *var,
+                    Some(bstyle),
+                    Some(fstyle),
+                ));
+                vec.push(Span::raw(format!(")")));
+                vec.push(Span::styled(format!("{right}"), rstyle));
+
+                Ok(vec)
+            }
+            _ => bail!("Expected the left term of the application to be an abstraction"),
+        },
+        _ => bail!("Expected the term to be an application"),
+    })
 }

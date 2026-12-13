@@ -8,7 +8,7 @@ use ratatui::{
     prelude::Stylize,
     style::{Modifier, Style},
     text::Line,
-    widgets::{Block, BorderType, Borders, List, ListState, Padding},
+    widgets::{Block, BorderType, Borders, List, ListState},
 };
 
 use crate::lambda::{
@@ -125,7 +125,8 @@ pub fn render_menu_box(state: &AppState, frame: &mut Frame, rect: &Rect) {
         .border_type(BorderType::Rounded)
         .border_style(Style::default().fg(outline_color))
         .title(Line::from("Menu").fg(state.cfg.main_fg))
-        .padding(Padding::left(1));
+        // .padding(Padding::left(1))
+        ;
     let highlight = Style::default()
         .fg(outline_color)
         .add_modifier(Modifier::BOLD);
