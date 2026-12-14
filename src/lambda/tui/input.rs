@@ -134,16 +134,9 @@ pub fn handle_keypress(key: &KeyEvent, state: &mut AppState) -> Result<()> {
                     let len = term_string.chars().count();
                     state.mode = InputMode::Term(term_string.clone(), term_string, len);
                 }
-                // KeyCode::Char('+') => {
-                //     state.bopen = true;
-                //     state.vopen = true;
-                // },
-                // KeyCode::Char('-') => {
-                //     state.bopen = false;
-                //     state.vopen = false;
-                // },
                 _ => {
-                    // Ignore any other output
+                    let item = state.current_menu_item().clone();
+                    item.local_input_handler(key, state);
                 }
             }
         }
