@@ -93,24 +93,6 @@ impl LPath {
 }
 
 fn as_string(path: &LPath) -> String {
-    // match path {
-    //     LPath::End => format!("{PATH_TARGET}"),
-    //     LPath::Var => format!("{LAMBDA_CHAR}{PATH_TARGET}._"),
-    //     LPath::Body(n) => format!("{LAMBDA_CHAR}{}", as_string(n.as_ref())),
-    //     LPath::Left(n) => match n.as_ref() {
-    //         LPath::Var => format!("(({})_)", as_string(n.as_ref())),
-    //         LPath::Body(_) => format!("(({})_)", as_string(n.as_ref())),
-    //         _ => format!("({}_)", as_string(n.as_ref())),
-    //     },
-    //     LPath::Right(n) => format!("(_{})", as_string(n.as_ref())),
-    // }
-    // match path {
-    //     LPath::End => format!("|"),
-    //     LPath::Var => format!("{LAMBDA_CHAR}"),
-    //     LPath::Body(n) => format!("_{}", as_string(n.as_ref())),
-    //     LPath::Left(n) => format!("<{}", as_string(n.as_ref())),
-    //     LPath::Right(n) => format!(">{}", as_string(n.as_ref())),
-    // }
     match path {
         LPath::End => format!(""),
         LPath::Var => format!("v"),
@@ -122,7 +104,7 @@ fn as_string(path: &LPath) -> String {
 
 impl Display for LPath {
     fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
-        write!(f, "{}", as_string(self))
+        write!(f, "[{}]", as_string(self))
     }
 }
 
@@ -143,7 +125,7 @@ mod tests {
             )))))),
             path.as_ref()
         );
-        assert_eq!(format!("{path}"), format!("llr"));
+        assert_eq!(format!("{path}"), format!("[llr]"));
 
         let term = Term::parse("axbc")?;
         println!("test_path_parser: term = {term}");
@@ -173,7 +155,7 @@ mod tests {
             &LPath::Left(Box::new(LPath::Left(Box::new(LPath::Var)))),
             path.as_ref()
         );
-        assert_eq!(format!("{path}"), format!("llv"));
+        assert_eq!(format!("{path}"), format!("[llv]"));
 
         println!("test_path_parser: spec = lbv, calling 3");
         let path = LPath::parse("lbv")?;
@@ -182,7 +164,7 @@ mod tests {
             &LPath::Left(Box::new(LPath::Body(Box::new(LPath::Var)))),
             path.as_ref()
         );
-        assert_eq!(format!("{path}"), format!("lbv"));
+        assert_eq!(format!("{path}"), format!("[lbv]"));
 
         // bail!("Forcing Failure");
         Ok(())
