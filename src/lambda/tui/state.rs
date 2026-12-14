@@ -113,7 +113,7 @@ impl AppState {
             bopen: false,
             selected: 0,
             logs: Arc::new(Mutex::new(Vec::new())),
-            log_level: LogLevel::Warn,
+            log_level: LogLevel::Info,
         };
 
         state.sync_term().unwrap();

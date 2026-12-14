@@ -5,7 +5,7 @@
 use color_eyre::eyre::{Result, bail};
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 
-use log::{warn, debug};
+use log::{ debug};
 
 use crate::lambda::{
     term::{LAMBDA_CHAR, Term},
@@ -45,7 +45,6 @@ fn delete_from(source: &String, index: usize) -> String {
 }
 
 pub fn handle_keypress(key: &KeyEvent, state: &mut AppState) -> Result<()> {
-    warn!("Key Pressed: {key:?}");
     match &mut state.mode {
         InputMode::Term(orig, sofar, index) => {
             match key.code {

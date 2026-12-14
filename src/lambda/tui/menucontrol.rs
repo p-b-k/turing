@@ -13,7 +13,7 @@ use ratatui::{
 
 use crossterm::event::{KeyCode, KeyEvent};
 
-use log::{debug, error};
+use log::{debug, info, error};
 
 use crate::lambda::{
     path::LPath,
@@ -83,6 +83,7 @@ impl MenuItem {
                 match key.code {
                     KeyCode::Char('b') => {
                         // TODO do meta in term
+                        info!("Pressed B");
                     }
                     _ => {
                         // Do Nothing
