@@ -58,7 +58,7 @@ impl AppConfig {
             menu_bd: Color::LightGreen,
             term_hl: Color::LightBlue,
             beta_bg: Color::Rgb(42, 0, 21),
-            beta_fg: Color::Rgb(255, 255, 155),
+            beta_fg: Color::Rgb(155, 155, 55),
             beta_hl: Color::Rgb(255, 255, 55),
             beta_vl: Color::Rgb(0, 255, 0)
         }
