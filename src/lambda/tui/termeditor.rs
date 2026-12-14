@@ -361,11 +361,11 @@ where
 }
 
 fn get_beta_spans<'a>(term: &Term, cfg: &AppConfig, path: &LPath) -> Result<Vec<Span<'a>>> {
-    // let bg = Color::Rgb(80, 30, 87);
-    // let fg = Color::Rgb(155, 215, 25);
-    let bg = cfg.main_bg;
-    let hl = Color::Rgb(255, 225, 55);
-    let vl = Color::Rgb(0, 255, 0);
+    let bg = cfg.beta_bg;
+    // let hl = Color::Rgb(255, 225, 55);
+    // let vl = Color::Rgb(0, 255, 0);
+    let hl = cfg.beta_hl;
+    let vl = cfg.beta_vl;
 
     let bstyle = Style::new().bg(bg);
     let fstyle = Style::new()

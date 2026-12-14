@@ -43,6 +43,10 @@ pub struct AppConfig {
     pub menu_hl: Color,
     pub menu_bd: Color,
     pub term_hl: Color,
+    pub beta_bg: Color,
+    pub beta_fg: Color,
+    pub beta_hl: Color,
+    pub beta_vl: Color,
 }
 
 impl AppConfig {
@@ -53,6 +57,10 @@ impl AppConfig {
             menu_hl: Color::LightGreen,
             menu_bd: Color::LightGreen,
             term_hl: Color::LightBlue,
+            beta_bg: Color::Rgb(42, 0, 21),
+            beta_fg: Color::Rgb(255, 255, 155),
+            beta_hl: Color::Rgb(255, 255, 55),
+            beta_vl: Color::Rgb(0, 255, 0)
         }
     }
 }
