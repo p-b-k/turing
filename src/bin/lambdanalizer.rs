@@ -22,7 +22,7 @@ use turing::lambda::{
     tui::{
         cmdeditor::render_cmdstat_box,
         input::handle_keypress,
-        logs::{LALog, LogWriter, LogEntry, start_logger},
+        logs::{LALog, LogEntry, LogWriter, start_logger},
         menucontrol::{list_available_menu_items, render_menu_box},
         outputcontrol::render_control_box,
         state::{AppState, InputMode},

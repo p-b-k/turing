@@ -44,7 +44,7 @@ pub fn render_logs(state: &AppState, frame: &mut Frame, rect: &Rect) {
         let icon = match x.level {
             LogLevel::Error => "\u{274c}",
             LogLevel::Warn => "\u{26a0}\u{fe0f}",
-            LogLevel::Info => "\u{2705}",
+            LogLevel::Info => "\u{2139}\u{fe0f}",
             LogLevel::Debug => "\u{2692}\u{fe0f}",
             LogLevel::Trace => "\u{2692}\u{fe0f}",
         };

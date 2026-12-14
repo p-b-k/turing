@@ -5,11 +5,15 @@
 use color_eyre::eyre::{Result, bail};
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 
-use log::{ debug};
+use log::{debug, error, info};
 
 use crate::lambda::{
+    path::LPath,
     term::{LAMBDA_CHAR, Term},
-    tui::state::{AppState, InputMode},
+    tui::{
+        menucontrol::MenuItem,
+        state::{AppState, InputMode, replace_with},
+    },
 };
 
 fn insert_at(source: &String, newchar: char, index: usize) -> String {
@@ -135,7 +139,9 @@ pub fn handle_keypress(key: &KeyEvent, state: &mut AppState) -> Result<()> {
                 }
                 _ => {
                     let item = state.current_menu_item().clone();
-                    item.local_input_handler(key, state);
+                    if let Err(e) = local_input_handler(&item, key, state) {
+                        error!("Unable to process {key:?} for {item:?}: {e}");
+                    }
                 }
             }
         }
@@ -150,6 +156,47 @@ pub fn handle_keypress(key: &KeyEvent, state: &mut AppState) -> Result<()> {
         }
         InputMode::Exit => {
             bail!("Can't get here -- input in Exit mode")
+        }
+    }
+
+    Ok(())
+}
+
+pub fn local_input_handler(item: &MenuItem, key: &KeyEvent, state: &mut AppState) -> Result<()> {
+    match item {
+        MenuItem::Beta(p) => {
+            match key.code {
+                KeyCode::Char('b') => apply_beta(state, &p),
+                _ => {
+                    // Do Nothing
+                    Ok(())
+                }
+            }
+        }
+        _ => {
+            // Do Nothing
+            Ok(())
+        }
+    }
+}
+
+fn apply_beta(state: &mut AppState, path: &LPath) -> Result<()> {
+    info!("Pressed B");
+    match path.extract(&state.term) {
+        Ok(term) => match term.beta_reduce() {
+            Ok(post_beta) => {
+                state.term = replace_with(&state.term, path, post_beta)?;
+                state.sync();
+            }
+            Err(e) => {
+                error!(
+                    "Unable to apply beta reduction from {path} to {}: {e}",
+                    state.term
+                );
+            }
+        },
+        Err(e) => {
+            error!("Unable to extract {path} from {}: {e}", state.term);
         }
     }
 

@@ -18,7 +18,7 @@ use crate::lambda::{
     term::{LAMBDA_CHAR, Term},
     tui::{
         menucontrol::MenuItem,
-        state::{AppConfig,AppState, InputMode, RPath},
+        state::{AppConfig, AppState, InputMode, RPath},
     },
 };
 
@@ -244,7 +244,6 @@ where
     spans.push(Span::raw(output));
     // spans.push(Span::raw("*"));
 
-
     Ok(spans)
 }
 
@@ -396,7 +395,9 @@ fn get_beta_spans<'a>(term: &Term, cfg: &AppConfig, path: &LPath) -> Result<Vec<
                         vec.push(Span::styled(format!("{right}"), rstyle));
                         vec.push(Span::raw(")"));
                     }
-                    _ =>  {vec.push(Span::styled(format!("{right}"), rstyle));}
+                    _ => {
+                        vec.push(Span::styled(format!("{right}"), rstyle));
+                    }
                 }
 
                 Ok(vec)

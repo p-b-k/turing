@@ -2,9 +2,7 @@
 // Application State
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-use std::{
-    sync::{Arc, Mutex},
-};
+use std::sync::{Arc, Mutex};
 
 use log::debug;
 
@@ -60,7 +58,7 @@ impl AppConfig {
             beta_bg: Color::Rgb(42, 0, 21),
             beta_fg: Color::Rgb(155, 155, 55),
             beta_hl: Color::Rgb(255, 255, 55),
-            beta_vl: Color::Rgb(0, 255, 0)
+            beta_vl: Color::Rgb(0, 255, 0),
         }
     }
 }
@@ -861,5 +859,45 @@ mod tests {
         assert_eq!(&rpath.reverse(), lpath.as_ref());
 
         Ok(())
+    }
+}
+
+pub fn replace_with(term: &Term, path: &LPath, new_term: Term) -> Result<Term> {
+    rec_replace_with(term, path, new_term, RPath::Start)
+}
+
+pub fn rec_replace_with(term: &Term, path: &LPath, new_term: Term, rpath: RPath) -> Result<Term> {
+    let lpath = rpath.reverse();
+
+    if lpath == *path {
+        Ok(new_term)
+    } else {
+        match term {
+            Term::Var(v) => Ok(Term::Var(*v)),
+            Term::Name(n) => Ok(Term::Name(*n)),
+            Term::Appl(l, r) => Ok(Term::Appl(
+                Box::new(rec_replace_with(
+                    l,
+                    path,
+                    new_term.clone(),
+                    RPath::Left(Box::new(rpath.clone())),
+                )?),
+                Box::new(rec_replace_with(
+                    r,
+                    path,
+                    new_term,
+                    RPath::Right(Box::new(rpath)),
+                )?),
+            )),
+            Term::Abs(v, b) => Ok(Term::Abs(
+                *v,
+                Box::new(rec_replace_with(
+                    b,
+                    path,
+                    new_term,
+                    RPath::Body(Box::new(rpath)),
+                )?),
+            )),
+        }
     }
 }

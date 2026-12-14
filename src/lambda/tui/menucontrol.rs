@@ -11,9 +11,7 @@ use ratatui::{
     widgets::{Block, BorderType, Borders, List, ListState},
 };
 
-use crossterm::event::{KeyCode, KeyEvent};
-
-use log::{debug, info, error};
+use log::{debug, error};
 
 use crate::lambda::{
     path::LPath,
@@ -76,25 +74,6 @@ impl MenuItem {
             Self::Appls => "Applications".to_string(),
         }
     }
-
-    pub fn local_input_handler (&self, key : &KeyEvent, _state : &mut AppState) {
-        match  self{
-            MenuItem::Beta(_p) => {
-                match key.code {
-                    KeyCode::Char('b') => {
-                        // TODO do meta in term
-                        info!("Pressed B");
-                    }
-                    _ => {
-                        // Do Nothing
-                    }
-                }
-            }
-            _ => {
-                // Do Nothing
-            }
-        }
-    } 
 }
 
 pub fn list_available_menu_items<'a>(state: &AppState) -> Vec<MenuItem> {
