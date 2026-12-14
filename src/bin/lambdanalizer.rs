@@ -15,12 +15,14 @@ use ratatui::{
     widgets::Block,
 };
 
+use log::LevelFilter;
+
 use turing::lambda::{
     term::Term,
     tui::{
         cmdeditor::render_cmdstat_box,
         input::handle_keypress,
-        logs::{LLogger, LogEntry, start_logger},
+        logs::{LALog, LogWriter, LogEntry, start_logger},
         menucontrol::{list_available_menu_items, render_menu_box},
         outputcontrol::render_control_box,
         state::{AppState, InputMode},
@@ -38,13 +40,17 @@ fn main() -> color_eyre::Result<()> {
 
 fn app(terminal: &mut DefaultTerminal) -> std::io::Result<()> {
     let (tx, rx) = mpsc::channel::<LogEntry>();
+    // let logger = ;
 
-    let mut state = AppState::demo(tx);
-    let logger = LLogger::from(Arc::clone(&state.logs), rx);
+    let _ = log::set_boxed_logger(Box::new(LALog::new(tx)));
+    log::set_max_level(LevelFilter::Trace);
+
+    let mut state = AppState::demo();
+    let log_writer = LogWriter::from(Arc::clone(&state.logs), rx);
 
     prepare_state(&mut state);
 
-    thread::spawn(move || start_logger(&logger));
+    thread::spawn(move || start_logger(&log_writer));
 
     while state.mode != InputMode::Exit {
         terminal.draw(|frame| {

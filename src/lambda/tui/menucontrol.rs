@@ -11,6 +11,8 @@ use ratatui::{
     widgets::{Block, BorderType, Borders, List, ListState},
 };
 
+use log::{debug, error};
+
 use crate::lambda::{
     path::LPath,
     term::Term,
@@ -54,14 +56,14 @@ impl MenuItem {
                     ),
                 },
                 Ok(t) => {
-                    state.log_error(format!(
+                    error!(
                         "Error: expected Application at {path}, found {} ({t})",
                         t.type_name()
-                    ));
+                    );
                     format!("\u{274c}")
                 }
                 Err(e) => {
-                    state.log_error(format!("Error: {e}"));
+                    error!("Error: {e}");
                     format!("\u{274c}")
                 }
             },
@@ -84,11 +86,11 @@ pub fn list_available_menu_items<'a>(state: &AppState) -> Vec<MenuItem> {
     if state.free_vars.len() > 0 {
         vec.push(MenuItem::Vars);
 
-        state.log_debug(format!("state.vopen = {}", state.vopen));
+        debug!("state.vopen = {}", state.vopen);
 
         if state.vopen {
             for v in &state.free_vars {
-                state.log_debug(format!("Adding free variable"));
+                debug!("Adding free variable");
                 vec.push(MenuItem::Var(v.clone()));
             }
         }
@@ -97,12 +99,12 @@ pub fn list_available_menu_items<'a>(state: &AppState) -> Vec<MenuItem> {
     if state.betas.len() > 0 {
         vec.push(MenuItem::Betas);
 
-        state.log_debug(format!("state.vopen = {}", state.vopen));
+        debug!("state.vopen = {}", state.vopen);
 
         if state.bopen {
             for b in &state.betas {
                 // eprintln!("list_available_menu_items: {b}");
-                state.log_debug(format!("Adding beta"));
+                debug!("Adding beta");
                 vec.push(MenuItem::Beta(b.clone()));
             }
         }

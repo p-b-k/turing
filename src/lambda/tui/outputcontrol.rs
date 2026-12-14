@@ -46,6 +46,7 @@ pub fn render_logs(state: &AppState, frame: &mut Frame, rect: &Rect) {
             LogLevel::Warn => "\u{26a0}\u{fe0f}",
             LogLevel::Info => "\u{2705}",
             LogLevel::Debug => "\u{2692}\u{fe0f}",
+            LogLevel::Trace => "\u{2692}\u{fe0f}",
         };
 
         log_entries.push(format!("{icon} {}", x.msg.clone()));

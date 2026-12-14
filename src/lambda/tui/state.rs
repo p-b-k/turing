@@ -3,9 +3,10 @@
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 use std::{
-    sync::{Arc, Mutex, mpsc::Sender},
-    time::SystemTime,
+    sync::{Arc, Mutex},
 };
+
+use log::debug;
 
 use color_eyre::eyre::Result;
 use ratatui::style::Color;
@@ -69,11 +70,10 @@ pub struct AppState {
     pub selected: usize,
     pub logs: Arc<Mutex<Vec<LogEntry>>>,
     pub log_level: LogLevel,
-    pub send: Sender<LogEntry>,
 }
 
 impl AppState {
-    pub fn new(send: Sender<LogEntry>) -> AppState {
+    pub fn new() -> AppState {
         let mut state = AppState {
             cfg: AppConfig::default(),
             mode: InputMode::Menu,
@@ -86,7 +86,6 @@ impl AppState {
             selected: 0,
             logs: Arc::new(Mutex::new(Vec::new())),
             log_level: LogLevel::Warn,
-            send,
         };
 
         state.menu = list_available_menu_items(&mut state);
@@ -94,7 +93,7 @@ impl AppState {
         state
     }
 
-    pub fn demo(send: Sender<LogEntry>) -> AppState {
+    pub fn demo() -> AppState {
         let mut state = AppState {
             cfg: AppConfig::default(),
             mode: InputMode::Menu,
@@ -107,7 +106,6 @@ impl AppState {
             selected: 0,
             logs: Arc::new(Mutex::new(Vec::new())),
             log_level: LogLevel::Warn,
-            send,
         };
 
         state.sync_term().unwrap();
@@ -191,19 +189,19 @@ impl AppState {
     pub fn toggle_menu_open_action(&mut self) {
         if self.mode == InputMode::Menu {
             let item = &self.menu[self.selected].clone();
-            self.log_debug(format!("toggle menu item pressed on {item:?}",));
+            debug!("toggle menu item pressed on {item:?}",);
             match item {
                 MenuItem::Vars => {
-                    self.log_debug(format!("Before Vars: vopen = {}", self.vopen));
+                    debug!("Before Vars: vopen = {}", self.vopen);
                     self.vopen = !self.vopen;
                     self.menu = list_available_menu_items(self);
-                    self.log_debug(format!("After Vars: vopen = {}", self.vopen));
+                    debug!("After Vars: vopen = {}", self.vopen);
                 }
                 MenuItem::Betas => {
-                    self.log_debug(format!("Before Betas: bopen = {}", self.bopen));
+                    debug!("Before Betas: bopen = {}", self.bopen);
                     self.bopen = !self.bopen;
                     self.menu = list_available_menu_items(self);
-                    self.log_debug(format!("After Betas: bopen = {}", self.bopen));
+                    debug!("After Betas: bopen = {}", self.bopen);
                 }
                 _ => {
                     // DO NOTHING
@@ -212,35 +210,35 @@ impl AppState {
         }
     }
 
-    fn log(&self, level: LogLevel, msg: String) {
-        let entry = LogEntry {
-            level: level,
-            time: SystemTime::now(),
-            msg: msg,
-        };
+    // fn log(&self, level: LogLevel, msg: String) {
+    //     let entry = LogEntry {
+    //         level: level,
+    //         time: SystemTime::now(),
+    //         msg: msg,
+    //     };
 
-        match self.send.send(entry) {
-            Ok(_) => {
-                // Do Nothing
-            }
-            Err(_) => {
-                // Do nothing for now
-            }
-        }
-    }
+    //     match self.send.send(entry) {
+    //         Ok(_) => {
+    //             // Do Nothing
+    //         }
+    //         Err(_) => {
+    //             // Do nothing for now
+    //         }
+    //     }
+    // }
 
-    pub fn log_error(&self, msg: String) {
-        self.log(LogLevel::Error, msg);
-    }
-    pub fn log_info(&self, msg: String) {
-        self.log(LogLevel::Info, msg);
-    }
-    pub fn log_warn(&self, msg: String) {
-        self.log(LogLevel::Warn, msg);
-    }
-    pub fn log_debug(&self, msg: String) {
-        self.log(LogLevel::Debug, msg);
-    }
+    // pub fn log_error(&self, msg: String) {
+    //     self.log(LogLevel::Error, msg);
+    // }
+    // pub fn log_info(&self, msg: String) {
+    //     self.log(LogLevel::Info, msg);
+    // }
+    // pub fn log_warn(&self, msg: String) {
+    //     self.log(LogLevel::Warn, msg);
+    // }
+    // pub fn log_debug(&self, msg: String) {
+    //     self.log(LogLevel::Debug, msg);
+    // }
 
     // pub fn get_logs(&self, max: usize, filter: fn(&LogEntry) -> bool) -> Vec<LogEntry> {
     pub fn get_logs<F>(&self, max: usize, filter: F) -> Vec<LogEntry>
@@ -437,7 +435,7 @@ mod tests {
         assert_eq!(path2, betas[1]);
 
         // Fail for output
-        assert_eq!(term, Term::parse(DEMO_EXPR)?);
+        assert_eq!(term, Term::parse(input)?);
         // assert_eq!("Yes", "No");
 
         Ok(())

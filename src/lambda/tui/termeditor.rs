@@ -11,6 +11,8 @@ use ratatui::{
     widgets::{Block, BorderType, Borders, Padding, Paragraph},
 };
 
+use log::error;
+
 use crate::lambda::{
     path::LPath,
     term::{LAMBDA_CHAR, Term},
@@ -108,7 +110,7 @@ pub fn render_term_window(state: &AppState, frame: &mut Frame, rect: &Rect) {
                         new_spans
                     }
                     Err(e) => {
-                        state.log_error(format!("{e}"));
+                        error!("{e}");
                         vec![Span::raw(format!("{}", state.term))]
                     }
                 };
