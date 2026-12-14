@@ -16,7 +16,7 @@ use crate::lambda::{
     term::{LAMBDA_CHAR, Term},
     tui::{
         menucontrol::MenuItem,
-        state::{AppState, InputMode, RPath},
+        state::{AppConfig,AppState, InputMode, RPath},
     },
 };
 
@@ -101,7 +101,7 @@ pub fn render_term_window(state: &AppState, frame: &mut Frame, rect: &Rect) {
                 )
             }
             MenuItem::Beta(lpath) => {
-                let spans = match get_beta_spans(&state.term, lpath) {
+                let spans = match get_beta_spans(&state.term, &state.cfg, lpath) {
                     Ok(s) => {
                         let mut new_spans = s.clone();
                         new_spans.push(Span::raw(" "));
@@ -358,18 +358,22 @@ where
     Ok(())
 }
 
-fn get_beta_spans<'a>(term: &Term, path: &LPath) -> Result<Vec<Span<'a>>> {
-    let bg = Color::Rgb(8, 30, 87);
-    let fg = Color::Rgb(155, 215, 25);
-    let hl = Color::Rgb(55, 125, 255);
-    let bstyle = Style::new().bg(bg).fg(fg);
+fn get_beta_spans<'a>(term: &Term, cfg: &AppConfig, path: &LPath) -> Result<Vec<Span<'a>>> {
+    // let bg = Color::Rgb(80, 30, 87);
+    // let fg = Color::Rgb(155, 215, 25);
+    let bg = cfg.main_bg;
+    let hl = Color::Rgb(255, 225, 55);
+    let vl = Color::Rgb(0, 255, 0);
+
+    let bstyle = Style::new().bg(bg);
     let fstyle = Style::new()
         .bg(bg)
         .fg(hl)
         .bold()
         .add_modifier(Modifier::UNDERLINED);
-    let vstyle = Style::new().fg(Color::LightCyan);
+    let vstyle = Style::new().fg(vl);
     let rstyle = Style::new().bold().add_modifier(Modifier::UNDERLINED);
+
     format_path(term, path, |term| match term {
         Term::Appl(left, right) => match left.as_ref() {
             Term::Abs(var, body) => {
@@ -385,7 +389,14 @@ fn get_beta_spans<'a>(term: &Term, path: &LPath) -> Result<Vec<Span<'a>>> {
                     Some(fstyle),
                 ));
                 vec.push(Span::raw(format!(")")));
-                vec.push(Span::styled(format!("{right}"), rstyle));
+                match right.as_ref() {
+                    Term::Appl(_, _) => {
+                        vec.push(Span::raw("("));
+                        vec.push(Span::styled(format!("{right}"), rstyle));
+                        vec.push(Span::raw(")"));
+                    }
+                    _ =>  {vec.push(Span::styled(format!("{right}"), rstyle));}
+                }
 
                 Ok(vec)
             }

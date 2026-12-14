@@ -20,7 +20,7 @@ use crate::lambda::{
     },
 };
 
-const DEMO_EXPR: &str = "((\\x.xy)c)((\\a.y)a)";
+const DEMO_EXPR: &str = "((\\x.xy)c)((\\a.y)(aba))";
 
 #[derive(Debug, Clone)]
 pub struct FreeVar {
