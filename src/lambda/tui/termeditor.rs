@@ -102,7 +102,11 @@ pub fn render_term_window(state: &AppState, frame: &mut Frame, rect: &Rect) {
             }
             MenuItem::Beta(lpath) => {
                 let spans = match get_beta_spans(&state.term, lpath) {
-                    Ok(s) => s.clone(),
+                    Ok(s) => {
+                        let mut new_spans = s.clone();
+                        new_spans.push(Span::raw(" "));
+                        new_spans
+                    }
                     Err(e) => {
                         state.log_error(format!("{e}"));
                         vec![Span::raw(format!("{}", state.term))]
@@ -232,9 +236,12 @@ where
 {
     let mut spans = Vec::new();
     let mut output = String::new();
+    // spans.push(Span::raw("*"));
 
     format_path_to_string(term, path, &RPath::Start, &fmt, &mut output, &mut spans)?;
     spans.push(Span::raw(output));
+    // spans.push(Span::raw("*"));
+
 
     Ok(spans)
 }
