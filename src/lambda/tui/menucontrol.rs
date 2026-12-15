@@ -118,8 +118,9 @@ pub fn list_available_menu_items<'a>(state: &AppState) -> Vec<MenuItem> {
 }
 
 pub fn render_menu_box(state: &AppState, frame: &mut Frame, rect: &Rect) {
-    let (outline_color, menu_mode) = match state.mode {
-        InputMode::Menu => (state.cfg.menu_bd, true),
+    let (outline_color, menu_mode) = match (&state.mode, &state.menu_active) {
+        (InputMode::Menu, true)  => (state.cfg.main_fg, true),
+        (InputMode::Menu, false)  => (state.cfg.menu_hl, true),
         _ => (state.cfg.main_fg, false),
     };
     let outline = Block::default()

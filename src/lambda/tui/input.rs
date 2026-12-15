@@ -123,24 +123,34 @@ pub fn handle_keypress(key: &KeyEvent, state: &mut AppState) -> Result<()> {
             }
         }
         InputMode::Menu => {
-            // TODO
-            match key.code {
-                KeyCode::Char('q') => state.mode = InputMode::Exit,
-                KeyCode::Char('j') => state.menu_move_down(1),
-                KeyCode::Down => state.menu_move_down(1),
-                KeyCode::Char('k') => state.menu_move_up(1),
-                KeyCode::Up => state.menu_move_up(1),
-                KeyCode::Char(':') => state.mode = InputMode::Cmd("".to_string(), 0),
-                KeyCode::Char(' ') => state.toggle_menu_open_action(),
-                KeyCode::Char('t') => {
-                    let term_string = format!("{}", state.term);
-                    let len = term_string.chars().count();
-                    state.mode = InputMode::Term(term_string.clone(), term_string, len);
+            if state.menu_active {
+                match key.code {
+                    KeyCode::Char('q') => state.mode = InputMode::Exit,
+                    KeyCode::Esc => state.menu_active = false,
+                    _ => {
+                        // TODO: Wire through to view specific commands
+                    }
                 }
-                _ => {
-                    let item = state.current_menu_item().clone();
-                    if let Err(e) = local_input_handler(&item, key, state) {
-                        error!("Unable to process {key:?} for {item:?}: {e}");
+            } else {
+                match key.code {
+                    KeyCode::Char('q') => state.mode = InputMode::Exit,
+                    KeyCode::Char('j') => state.menu_move_down(1),
+                    KeyCode::Down => state.menu_move_down(1),
+                    KeyCode::Char('k') => state.menu_move_up(1),
+                    KeyCode::Up => state.menu_move_up(1),
+                    KeyCode::Char(':') => state.mode = InputMode::Cmd("".to_string(), 0),
+                    KeyCode::Char(' ') => state.toggle_menu_open_action(),
+                    KeyCode::Char('t') => {
+                        let term_string = format!("{}", state.term);
+                        let len = term_string.chars().count();
+                        state.mode = InputMode::Term(term_string.clone(), term_string, len);
+                    }
+                    KeyCode::Enter => state.menu_active = true,
+                    _ => {
+                        let item = state.current_menu_item().clone();
+                        if let Err(e) = local_input_handler(&item, key, state) {
+                            error!("Unable to process {key:?} for {item:?}: {e}");
+                        }
                     }
                 }
             }
