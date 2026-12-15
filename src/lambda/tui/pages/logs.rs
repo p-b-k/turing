@@ -9,7 +9,9 @@ use ratatui::{
     widgets::{Block, Row, Table, TableState},
 };
 
-use crate::lambda::tui::{logs::LogLevel, state::AppState};
+use log::Level;
+
+use crate::lambda::tui::state::AppState;
 
 pub fn render_logs(state: &AppState, frame: &mut Frame, rect: &Rect, block: Block) {
     let highlight = Style::default().add_modifier(Modifier::BOLD);
@@ -19,14 +21,13 @@ pub fn render_logs(state: &AppState, frame: &mut Frame, rect: &Rect, block: Bloc
     let l = state.log_level.clone();
     for x in &state.get_logs(10, |m| m.level <= l) {
         let icon = match x.level {
-            LogLevel::Error => "\u{274c}",
-            LogLevel::Warn => "\u{26a0}\u{fe0f}",
-            LogLevel::Info => "\u{2139}\u{fe0f}",
-            LogLevel::Debug => "\u{2692}\u{fe0f}",
-            LogLevel::Trace => "\u{2692}\u{fe0f}",
+            Level::Error => "\u{274c}",
+            Level::Warn => "\u{26a0}\u{fe0f}",
+            Level::Info => "\u{2139}\u{fe0f}",
+            Level::Debug => "\u{2692}\u{fe0f}",
+            Level::Trace => "\u{2692}\u{fe0f}",
         };
 
-        // log_entries.push(format!("{icon} {}", x.msg.clone()));
         let row = Row::new(vec![icon.to_string(), x.msg.clone()]);
         log_entries.push(row);
     }

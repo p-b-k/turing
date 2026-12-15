@@ -4,7 +4,7 @@
 
 use std::sync::{Arc, Mutex};
 
-use log::{debug};
+use log::{Level, debug};
 
 use color_eyre::eyre::Result;
 use ratatui::style::Color;
@@ -14,7 +14,7 @@ use crate::lambda::{
     path::LPath,
     term::Term,
     tui::{
-        logs::{LogEntry, LogLevel},
+        logs::LogEntry,
         menucontrol::{MenuItem, list_available_menu_items},
     },
 };
@@ -76,7 +76,7 @@ pub struct AppState {
     pub bopen: bool,
     pub selected: usize,
     pub logs: Arc<Mutex<Vec<LogEntry>>>,
-    pub log_level: LogLevel,
+    pub log_level: Level,
 }
 
 impl AppState {
@@ -93,7 +93,7 @@ impl AppState {
             bopen: false,
             selected: 0,
             logs: Arc::new(Mutex::new(Vec::new())),
-            log_level: LogLevel::Warn,
+            log_level: Level::Warn,
         };
 
         state.menu = list_available_menu_items(&mut state);
@@ -114,7 +114,7 @@ impl AppState {
             bopen: false,
             selected: 0,
             logs: Arc::new(Mutex::new(Vec::new())),
-            log_level: LogLevel::Info,
+            log_level: Level::Info,
         };
 
         state.sync_term().unwrap();
@@ -141,7 +141,7 @@ impl AppState {
         Ok(())
     }
 
-    fn sync_menu_item(&mut self, item : &MenuItem) {
+    fn sync_menu_item(&mut self, item: &MenuItem) {
         match item {
             MenuItem::Vars => {
                 let mut set = false;
@@ -153,7 +153,7 @@ impl AppState {
                     }
                 }
 
-                if !set{
+                if !set {
                     for i in 0..self.menu.len() {
                         if &self.menu[i] == &MenuItem::Logs {
                             self.selected = i;
@@ -219,7 +219,7 @@ impl AppState {
                         break;
                     }
                 }
-                
+
                 if !set {
                     for i in 0..self.menu.len() {
                         if &self.menu[i] == &MenuItem::Betas {
