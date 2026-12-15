@@ -35,19 +35,7 @@ pub fn render_control_box(state: &AppState, frame: &mut Frame, rect: &Rect) {
 }
 
 pub fn render_logs(state: &AppState, frame: &mut Frame, rect: &Rect, block : Block) {
-    // let outline = Block::default()
-    //     .borders(Borders::LEFT | Borders::TOP | Borders::BOTTOM)
-    //     .border_type(BorderType::Rounded)
-    //     .border_style(Style::default().fg(outline_color))
-    //     .title(
-    //         Line::from("Log Messages")
-    //             .right_aligned()
-    //             .fg(state.cfg.main_fg),
-    //     )
-    //     .padding(Padding::left(1));
-    let highlight = Style::default()
-        // .fg(outline_color)
-        .add_modifier(Modifier::BOLD);
+    let highlight = Style::default().add_modifier(Modifier::BOLD);
     let mut list_state = ListState::default();
     list_state.select(Some(state.selected));
 
@@ -74,11 +62,6 @@ pub fn render_logs(state: &AppState, frame: &mut Frame, rect: &Rect, block : Blo
 }
 
 pub fn render_control_box_default(_: &AppState, frame: &mut Frame, rect: &Rect, block : Block) {
-    // let border = Block::default()
-    //     .borders(Borders::TOP | Borders::BOTTOM | Borders::LEFT)
-    //     .border_type(BorderType::Rounded)
-    //     .padding(Padding::left(1));
-
     frame.render_widget(
         Paragraph::new("Info Area").left_aligned().block(block),
         *rect,
