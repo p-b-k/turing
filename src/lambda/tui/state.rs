@@ -77,6 +77,8 @@ pub struct AppState {
     pub selected: usize,
     pub logs: Arc<Mutex<Vec<LogEntry>>>,
     pub log_level: Level,
+    pub history: Vec<Term>,
+    pub hist_selected: usize,
 }
 
 impl AppState {
@@ -94,31 +96,23 @@ impl AppState {
             selected: 0,
             logs: Arc::new(Mutex::new(Vec::new())),
             log_level: Level::Warn,
+            history: Vec::new(),
+            hist_selected: 0,
         };
 
+        state.history = Vec::from([state.term.clone()]);
         state.menu = list_available_menu_items(&mut state);
 
         state
     }
 
     pub fn demo() -> AppState {
-        let mut state = AppState {
-            cfg: AppConfig::default(),
-            mode: InputMode::Menu,
-            term: Term::parse(DEMO_EXPR).unwrap().as_ref().clone(),
-            free_vars: Vec::new(),
-            betas: Vec::new(),
-            menu: Vec::new(),
-            menu_active: false,
-            vopen: false,
-            bopen: false,
-            selected: 0,
-            logs: Arc::new(Mutex::new(Vec::new())),
-            log_level: Level::Info,
-        };
+        let mut state = AppState::new();
 
+        state.term = Term::parse(DEMO_EXPR).unwrap().as_ref().clone();
         state.sync_term().unwrap();
         state.menu = list_available_menu_items(&mut state);
+        state.history = Vec::from([state.term.clone()]);
 
         state
     }
@@ -252,7 +246,8 @@ impl AppState {
 
     pub fn update(&mut self, term: &Term) -> Result<()> {
         self.set_term(term)?;
-        self.sync_term()?;
+        self.sync();
+        self.append_to_history(term.clone());
 
         Ok(())
     }
@@ -306,6 +301,12 @@ impl AppState {
         }
     }
 
+    pub fn append_to_history(&mut self, term: Term) {
+        if self.history.len() == 0 || term != self.history[self.history.len() - 1] {
+            self.history.push(term);
+        }
+    }
+
     pub fn toggle_menu_open_action(&mut self) {
         if self.mode == InputMode::Menu {
             let item = &self.menu[self.selected].clone();
@@ -330,37 +331,6 @@ impl AppState {
         }
     }
 
-    // fn log(&self, level: LogLevel, msg: String) {
-    //     let entry = LogEntry {
-    //         level: level,
-    //         time: SystemTime::now(),
-    //         msg: msg,
-    //     };
-
-    //     match self.send.send(entry) {
-    //         Ok(_) => {
-    //             // Do Nothing
-    //         }
-    //         Err(_) => {
-    //             // Do nothing for now
-    //         }
-    //     }
-    // }
-
-    // pub fn log_error(&self, msg: String) {
-    //     self.log(LogLevel::Error, msg);
-    // }
-    // pub fn log_info(&self, msg: String) {
-    //     self.log(LogLevel::Info, msg);
-    // }
-    // pub fn log_warn(&self, msg: String) {
-    //     self.log(LogLevel::Warn, msg);
-    // }
-    // pub fn log_debug(&self, msg: String) {
-    //     self.log(LogLevel::Debug, msg);
-    // }
-
-    // pub fn get_logs(&self, max: usize, filter: fn(&LogEntry) -> bool) -> Vec<LogEntry> {
     pub fn get_logs<F>(&self, max: usize, filter: F) -> Vec<LogEntry>
     where
         F: Fn(&LogEntry) -> bool,

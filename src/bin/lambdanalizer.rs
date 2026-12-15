@@ -123,5 +123,6 @@ fn prepare_state(state: &mut AppState) {
         state.term = term.as_ref().clone();
         state.sync_term().unwrap();
         state.menu = list_available_menu_items(state);
+        state.history = Vec::from([state.term.clone()]);
     }
 }

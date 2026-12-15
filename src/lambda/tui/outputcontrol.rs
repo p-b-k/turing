@@ -11,7 +11,11 @@ use ratatui::{
     widgets::{Block, BorderType, Borders, Padding, Paragraph},
 };
 
-use crate::lambda::tui::{menucontrol::MenuItem, pages::logs::render_logs, state::AppState};
+use crate::lambda::tui::{
+    menucontrol::MenuItem,
+    pages::{history::render_history, logs::render_logs},
+    state::AppState,
+};
 
 pub fn render_control_box(state: &AppState, frame: &mut Frame, rect: &Rect) {
     let focused = state.menu_active;
@@ -29,6 +33,7 @@ pub fn render_control_box(state: &AppState, frame: &mut Frame, rect: &Rect) {
         .padding(Padding::left(1));
     match state.current_menu_item() {
         MenuItem::Logs => render_logs(state, frame, rect, block),
+        MenuItem::Hist => render_history(state, frame, rect, block),
         _ => render_control_box_default(state, frame, rect, block),
     }
 }

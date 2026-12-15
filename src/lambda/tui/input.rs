@@ -55,8 +55,7 @@ pub fn handle_keypress(key: &KeyEvent, state: &mut AppState) -> Result<()> {
                 KeyCode::Enter => {
                     match Term::parse(sofar) {
                         Ok(t) => {
-                            state.term = t.as_ref().clone();
-                            state.sync();
+                            state.update(t.as_ref())?;
                             state.mode = InputMode::Menu;
                         }
                         _ => {
@@ -123,33 +122,37 @@ pub fn handle_keypress(key: &KeyEvent, state: &mut AppState) -> Result<()> {
             }
         }
         InputMode::Menu => {
-            if state.menu_active {
-                match key.code {
-                    KeyCode::Char('q') => state.mode = InputMode::Exit,
-                    KeyCode::Esc => state.menu_active = false,
-                    _ => {
-                        // TODO: Wire through to view specific commands
-                    }
+            match key.code {
+                KeyCode::Char('q') => state.mode = InputMode::Exit,
+                KeyCode::Char('t') => {
+                    let term_string = format!("{}", state.term);
+                    let len = term_string.chars().count();
+                    state.mode = InputMode::Term(term_string.clone(), term_string, len);
                 }
-            } else {
-                match key.code {
-                    KeyCode::Char('q') => state.mode = InputMode::Exit,
-                    KeyCode::Char('j') => state.menu_move_down(1),
-                    KeyCode::Down => state.menu_move_down(1),
-                    KeyCode::Char('k') => state.menu_move_up(1),
-                    KeyCode::Up => state.menu_move_up(1),
-                    KeyCode::Char(':') => state.mode = InputMode::Cmd("".to_string(), 0),
-                    KeyCode::Char(' ') => state.toggle_menu_open_action(),
-                    KeyCode::Char('t') => {
-                        let term_string = format!("{}", state.term);
-                        let len = term_string.chars().count();
-                        state.mode = InputMode::Term(term_string.clone(), term_string, len);
-                    }
-                    KeyCode::Enter => state.menu_active = true,
-                    _ => {
-                        let item = state.current_menu_item().clone();
-                        if let Err(e) = local_input_handler(&item, key, state) {
-                            error!("Unable to process {key:?} for {item:?}: {e}");
+                code => {
+                    if state.menu_active {
+                        match code {
+                            KeyCode::Char('q') => state.mode = InputMode::Exit,
+                            KeyCode::Esc => state.menu_active = false,
+                            _ => {
+                                // TODO: Wire through to view specific commands
+                            }
+                        }
+                    } else {
+                        match key.code {
+                            KeyCode::Char('j') => state.menu_move_down(1),
+                            KeyCode::Down => state.menu_move_down(1),
+                            KeyCode::Char('k') => state.menu_move_up(1),
+                            KeyCode::Up => state.menu_move_up(1),
+                            KeyCode::Char(':') => state.mode = InputMode::Cmd("".to_string(), 0),
+                            KeyCode::Char(' ') => state.toggle_menu_open_action(),
+                            KeyCode::Enter => state.menu_active = true,
+                            _ => {
+                                let item = state.current_menu_item().clone();
+                                if let Err(e) = local_input_handler(&item, key, state) {
+                                    error!("Unable to process {key:?} for {item:?}: {e}");
+                                }
+                            }
                         }
                     }
                 }
@@ -195,8 +198,7 @@ fn apply_beta(state: &mut AppState, path: &LPath) -> Result<()> {
     match path.extract(&state.term) {
         Ok(term) => match term.beta_reduce() {
             Ok(post_beta) => {
-                state.term = replace_with(&state.term, path, post_beta)?;
-                state.sync();
+                state.update(&replace_with(&state.term, path, post_beta)?)?;
             }
             Err(e) => {
                 error!(
