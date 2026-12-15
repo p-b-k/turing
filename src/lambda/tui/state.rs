@@ -4,7 +4,7 @@
 
 use std::sync::{Arc, Mutex};
 
-use log::debug;
+use log::{debug};
 
 use color_eyre::eyre::Result;
 use ratatui::style::Color;
@@ -21,7 +21,7 @@ use crate::lambda::{
 
 const DEMO_EXPR: &str = "((\\x.xy)c)((\\a.y)(aba))";
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct FreeVar {
     pub var: char,
     pub paths: Vec<LPath>,
@@ -124,8 +124,10 @@ impl AppState {
     }
 
     pub fn sync(&mut self) {
+        let old_menu_item = &self.current_menu_item().clone();
         self.sync_term().unwrap();
         self.menu = list_available_menu_items(self);
+        self.sync_menu_item(old_menu_item);
     }
 
     fn set_term(&mut self, term: &Term) -> Result<()> {
@@ -137,6 +139,115 @@ impl AppState {
         self.free_vars = get_free_paths(&self.term)?;
         self.betas = get_betas(&self.term)?;
         Ok(())
+    }
+
+    fn sync_menu_item(&mut self, item : &MenuItem) {
+        match item {
+            MenuItem::Vars => {
+                let mut set = false;
+                for i in 0..self.menu.len() {
+                    if &self.menu[i] == item {
+                        self.selected = i;
+                        set = true;
+                        break;
+                    }
+                }
+
+                if !set{
+                    for i in 0..self.menu.len() {
+                        if &self.menu[i] == &MenuItem::Logs {
+                            self.selected = i;
+                            break;
+                        }
+                    }
+                }
+            }
+            MenuItem::Betas => {
+                let mut set = false;
+                for i in 0..self.menu.len() {
+                    if &self.menu[i] == item {
+                        self.selected = i;
+                        set = true;
+                        break;
+                    }
+                }
+
+                if !set {
+                    for i in 0..self.menu.len() {
+                        if &self.menu[i] == &MenuItem::Logs {
+                            self.selected = i;
+                            break;
+                        }
+                    }
+                }
+            }
+            MenuItem::Var(_) => {
+                let mut set = false;
+                for i in 0..self.menu.len() {
+                    if &self.menu[i] == item {
+                        self.selected = i;
+                        set = true;
+                        break;
+                    }
+                }
+
+                if !set {
+                    for i in 0..self.menu.len() {
+                        if &self.menu[i] == &MenuItem::Vars {
+                            self.selected = i;
+                            set = true;
+                            break;
+                        }
+                    }
+                }
+
+                if !set {
+                    for i in 0..self.menu.len() {
+                        if &self.menu[i] == &MenuItem::Logs {
+                            self.selected = i;
+                            break;
+                        }
+                    }
+                }
+            }
+            MenuItem::Beta(_) => {
+                let mut set = false;
+                for i in 0..self.menu.len() {
+                    if &self.menu[i] == item {
+                        self.selected = i;
+                        set = true;
+                        break;
+                    }
+                }
+                
+                if !set {
+                    for i in 0..self.menu.len() {
+                        if &self.menu[i] == &MenuItem::Betas {
+                            self.selected = i;
+                            set = true;
+                            break;
+                        }
+                    }
+                }
+
+                if !set {
+                    for i in 0..self.menu.len() {
+                        if &self.menu[i] == &MenuItem::Logs {
+                            self.selected = i;
+                            break;
+                        }
+                    }
+                }
+            }
+            _ => {
+                for i in 0..self.menu.len() {
+                    if &self.menu[i] == item {
+                        self.selected = i;
+                        break;
+                    }
+                }
+            }
+        }
     }
 
     pub fn update(&mut self, term: &Term) -> Result<()> {

@@ -21,7 +21,7 @@ use crate::lambda::{
 
 const MENU_ARROW: &str = "\u{1f449} ";
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum MenuItem {
     Logs,
     Vars,
@@ -72,6 +72,21 @@ impl MenuItem {
             Self::Help => "Help".to_string(),
             Self::Abss => "Abstractions".to_string(),
             Self::Appls => "Applications".to_string(),
+        }
+    }
+
+    pub fn label (&self, state : &AppState) -> String {
+        match self {
+            Self::Logs => format!("Log Messages"),
+            Self::Vars => format!("Free Variables"),
+            Self::Var(fv) => format!("Free Variable [{}]", fv.var),
+            Self::Betas => format!("Available Beta Reductions"),
+            Self::Beta(p) => format!("Beta Reduction [{}]", p.extract(&state.term).unwrap()),
+            Self::Help => format!("Help Page"),
+            Self::Abss => format!("Abstractions"),
+            Self::Appls => format!("Applications"),
+            Self::Dict => format!("Defined Named Terms"),
+            Self::Hist => format!("Term History")
         }
     }
 }

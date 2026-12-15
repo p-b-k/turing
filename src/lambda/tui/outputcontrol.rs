@@ -14,30 +14,37 @@ use ratatui::{
 
 use crate::lambda::tui::{logs::LogLevel, menucontrol::MenuItem, state::AppState};
 
-use log::info;
-
 pub fn render_control_box(state: &AppState, frame: &mut Frame, rect: &Rect) {
-    match state.current_menu_item() {
-        MenuItem::Logs => render_logs(state, frame, rect),
-        _ => render_control_box_default(state, frame, rect),
-    }
-}
-
-pub fn render_logs(state: &AppState, frame: &mut Frame, rect: &Rect) {
     let focused = state.menu_active;
-    info!("render_logs: focused = {focused}");
     let outline_color = if focused {state.cfg.menu_hl} else {state.cfg.main_fg};
-    info!("render_logs: outline_color = {outline_color}");
-    let outline = Block::default()
+    let label = state.current_menu_item().label(state);
+    let block = Block::default()
         .borders(Borders::LEFT | Borders::TOP | Borders::BOTTOM)
         .border_type(BorderType::Rounded)
         .border_style(Style::default().fg(outline_color))
         .title(
-            Line::from("Log Messages")
+            Line::from(label)
                 .right_aligned()
                 .fg(state.cfg.main_fg),
         )
         .padding(Padding::left(1));
+    match state.current_menu_item() {
+        MenuItem::Logs => render_logs(state, frame, rect, block),
+        _ => render_control_box_default(state, frame, rect, block),
+    }
+}
+
+pub fn render_logs(state: &AppState, frame: &mut Frame, rect: &Rect, block : Block) {
+    // let outline = Block::default()
+    //     .borders(Borders::LEFT | Borders::TOP | Borders::BOTTOM)
+    //     .border_type(BorderType::Rounded)
+    //     .border_style(Style::default().fg(outline_color))
+    //     .title(
+    //         Line::from("Log Messages")
+    //             .right_aligned()
+    //             .fg(state.cfg.main_fg),
+    //     )
+    //     .padding(Padding::left(1));
     let highlight = Style::default()
         // .fg(outline_color)
         .add_modifier(Modifier::BOLD);
@@ -59,21 +66,21 @@ pub fn render_logs(state: &AppState, frame: &mut Frame, rect: &Rect) {
     }
 
     let list = List::new(log_entries)
-        .block(outline)
+        .block(block)
         // .highlight_symbol(select_indicator)
         .highlight_style(highlight);
 
     frame.render_stateful_widget(&list, *rect, &mut list_state);
 }
 
-pub fn render_control_box_default(_: &AppState, frame: &mut Frame, rect: &Rect) {
-    let border = Block::default()
-        .borders(Borders::TOP | Borders::BOTTOM | Borders::LEFT)
-        .border_type(BorderType::Rounded)
-        .padding(Padding::left(1));
+pub fn render_control_box_default(_: &AppState, frame: &mut Frame, rect: &Rect, block : Block) {
+    // let border = Block::default()
+    //     .borders(Borders::TOP | Borders::BOTTOM | Borders::LEFT)
+    //     .border_type(BorderType::Rounded)
+    //     .padding(Padding::left(1));
 
     frame.render_widget(
-        Paragraph::new("Info Area").left_aligned().block(border),
+        Paragraph::new("Info Area").left_aligned().block(block),
         *rect,
     );
 }
