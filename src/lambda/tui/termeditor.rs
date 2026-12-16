@@ -3,6 +3,7 @@
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 use color_eyre::eyre::{Result, bail};
+use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use ratatui::{
     Frame,
     layout::Rect,
@@ -11,7 +12,7 @@ use ratatui::{
     widgets::{Block, BorderType, Borders, Padding, Paragraph},
 };
 
-use log::error;
+use log::{debug, error};
 
 use crate::lambda::{
     path::LPath,
@@ -406,4 +407,114 @@ fn get_beta_spans<'a>(term: &Term, cfg: &AppConfig, path: &LPath) -> Result<Vec<
         },
         _ => bail!("Expected the term to be an application"),
     })
+}
+
+pub fn term_handle_keypress(
+    state: &mut AppState,
+    key: &KeyEvent,
+    orig: &String,
+    sofar: &String,
+    index: usize,
+) -> Result<()> {
+    match key.code {
+        KeyCode::Enter => {
+            match Term::parse(sofar) {
+                Ok(t) => {
+                    state.update(t.as_ref())?;
+                    state.mode = InputMode::Menu;
+                }
+                _ => {
+                    // Do Nothing
+                }
+            }
+        }
+        KeyCode::Esc => state.mode = InputMode::Menu,
+        KeyCode::Left => state.term_move_left(1),
+        KeyCode::Right => state.term_move_right(1),
+        KeyCode::Delete => {
+            state.mode = InputMode::Term(orig.clone(), delete_from(sofar, index), index)
+        }
+        KeyCode::Backspace => {
+            if index > 0 {
+                state.mode = InputMode::Term(orig.clone(), delete_from(sofar, index - 1), index - 1)
+            }
+        }
+        KeyCode::Char('.') => {
+            state.mode = InputMode::Term(orig.clone(), insert_at(sofar, '.', index), index + 1)
+        }
+        KeyCode::Char('\\') => {
+            state.mode = InputMode::Term(
+                orig.clone(),
+                insert_at(sofar, LAMBDA_CHAR, index),
+                index + 1,
+            )
+        }
+        KeyCode::Char('(') => {
+            state.mode = InputMode::Term(orig.clone(), insert_at(sofar, '(', index), index + 1)
+        }
+        KeyCode::Char(')') => {
+            state.mode = InputMode::Term(orig.clone(), insert_at(sofar, ')', index), index + 1)
+        }
+        KeyCode::Char(c) => {
+            if c.is_ascii_lowercase() {
+                if key.modifiers.contains(KeyModifiers::CONTROL) {
+                    // TODO: Add things like terminal handling stuff
+                } else if key.modifiers.contains(KeyModifiers::ALT) {
+                    // TODO: Add things like more terminal handling stuff
+                } else {
+                    state.mode =
+                        InputMode::Term(orig.clone(), insert_at(sofar, c, index), index + 1);
+                }
+            } else if c.is_ascii_uppercase() {
+                if key.modifiers.contains(KeyModifiers::CONTROL) {
+                    // TODO: Add things like terminal handling stuff
+                } else if key.modifiers.contains(KeyModifiers::ALT) {
+                    // TODO: Add things like more terminal handling stuff
+                } else {
+                    state.mode =
+                        InputMode::Term(orig.clone(), insert_at(sofar, c, index), index + 1);
+                }
+            } else {
+                // Do Nothing
+            }
+        }
+        _ => {
+            // Do Nothing
+            debug!("Pressed {} in term editor", key.code)
+        }
+    }
+
+    Ok(())
+}
+
+fn insert_at(source: &String, newchar: char, index: usize) -> String {
+    if index < source.chars().count() {
+        let mut out = String::new();
+
+        for (char_index, ch) in source.chars().enumerate() {
+            if char_index == index {
+                out.push(newchar);
+            }
+
+            out.push(ch);
+        }
+
+        out
+    } else {
+        let mut out = source.clone();
+        out.push(newchar);
+        out
+    }
+}
+
+fn delete_from(source: &String, index: usize) -> String {
+    let mut out = String::new();
+
+    for (char_index, ch) in source.chars().enumerate() {
+        if char_index != index {
+            out.push(ch);
+        }
+    }
+
+    out
 }

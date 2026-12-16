@@ -4,7 +4,7 @@
 
 use std::sync::{Arc, Mutex};
 
-use log::{Level, info, debug};
+use log::{Level, debug, info};
 
 use color_eyre::eyre::Result;
 use ratatui::style::Color;
@@ -261,6 +261,22 @@ impl AppState {
         }
     }
 
+    pub fn hist_move_up(&mut self, amount: usize) {
+        if self.hist_selected > amount {
+            self.hist_selected = self.hist_selected - amount;
+        } else {
+            self.hist_selected = 0;
+        }
+    }
+
+    pub fn hist_move_down(&mut self, amount: usize) {
+        if self.hist_selected + amount < self.history.len() {
+            self.hist_selected = self.hist_selected + amount;
+        } else {
+            self.hist_selected = self.history.len() - 1;
+        }
+    }
+
     pub fn term_move_right(&mut self, amount: usize) {
         match &self.mode {
             InputMode::Term(orig, sofar, index) => {
@@ -311,7 +327,7 @@ impl AppState {
         }
     }
 
-    pub fn move_hist_up(&mut self, amount : usize) -> Result<()> {
+    pub fn move_hist_up(&mut self, amount: usize) -> Result<()> {
         info!("move_hist_up: called with {amount}");
         if self.hist_selected < amount {
             self.hist_selected = 0;
@@ -322,7 +338,7 @@ impl AppState {
         Ok(())
     }
 
-    pub fn move_hist_down(&mut self, amount : usize) -> Result<()> {
+    pub fn move_hist_down(&mut self, amount: usize) -> Result<()> {
         info!("move_hist_down: called with {amount}");
         if self.hist_selected + amount < self.history.len() {
             self.hist_selected = self.hist_selected + amount;

@@ -9,8 +9,8 @@ use color_eyre::eyre::{Result, bail};
 use crate::lambda::term::Term;
 
 pub struct DictEntry {
-    term : Box<Term>,
-    pub source : Option<String>    
+    term: Box<Term>,
+    pub source: Option<String>,
 }
 
 pub struct Dictionary {
@@ -28,16 +28,25 @@ impl Dictionary {
         if self.map.contains_key(&name) {
             bail!("Dictionary::insert: failed because {name} is already defined")
         } else {
-            self.map.insert(name, DictEntry {term, source : Option::None});
+            self.map.insert(
+                name,
+                DictEntry {
+                    term,
+                    source: Option::None,
+                },
+            );
             Ok(())
         }
     }
 
-    pub fn insert_file(&mut self, name: char, term: Box<Term>, file : &String) -> Result<()> {
+    pub fn insert_file(&mut self, name: char, term: Box<Term>, file: &String) -> Result<()> {
         if self.map.contains_key(&name) {
             bail!("Dictionary::insert: failed because {name} is already defined")
         } else {
-            let entry = DictEntry { term, source: Option::Some(file.clone()) };
+            let entry = DictEntry {
+                term,
+                source: Option::Some(file.clone()),
+            };
             self.map.insert(name, entry);
             Ok(())
         }
@@ -78,7 +87,13 @@ impl Dictionary {
     }
 
     pub fn update_last(&mut self, term: &Box<Term>) -> Result<()> {
-        self.map.insert('_', DictEntry {term : term.clone(), source : Option::None});
+        self.map.insert(
+            '_',
+            DictEntry {
+                term: term.clone(),
+                source: Option::None,
+            },
+        );
         Ok(())
     }
 
@@ -102,7 +117,7 @@ mod tests {
             _ => {}
         }
 
-        match dict.insert('N', _var('x')) {
+        match dict.insert_session('N', _var('x')) {
             Err(_) => assert_eq!(true, false),
             _ => {}
         }
