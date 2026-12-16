@@ -110,6 +110,18 @@ pub fn handle_keypress(key: &KeyEvent, state: &mut AppState) -> Result<()> {
                                 *index + 1,
                             );
                         }
+                    } else if c.is_ascii_uppercase() {
+                        if key.modifiers.contains(KeyModifiers::CONTROL) {
+                            // TODO: Add things like terminal handling stuff
+                        } else if key.modifiers.contains(KeyModifiers::ALT) {
+                            // TODO: Add things like more terminal handling stuff
+                        } else {
+                            state.mode = InputMode::Term(
+                                orig.clone(),
+                                insert_at(sofar, c, *index),
+                                *index + 1,
+                            );
+                        }
                     } else {
                         // Do Nothing
                     }
