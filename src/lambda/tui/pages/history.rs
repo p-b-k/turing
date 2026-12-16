@@ -7,22 +7,22 @@ use crossterm::event::{KeyCode, KeyEvent};
 use ratatui::{
     Frame,
     layout::Rect,
-    style::{Modifier, Style},
+    style::{Color, Modifier, Style},
     widgets::{Block, List, ListState},
 };
 
 use crate::lambda::tui::state::{AppState, InputMode};
 
 pub fn render_history(state: &AppState, frame: &mut Frame, rect: &Rect, block: Block) {
-    let highlight = Style::default().add_modifier(Modifier::BOLD).fg(
-        if state.menu_active && state.mode == InputMode::Menu {
-            state.cfg.menu_hl
-        } else {
-            state.cfg.main_fg
-        },
-    );
+    let highlight = Style::default()
+        // .fg(Color::Rgb(43, 0, 21))
+        .bg(Color::Rgb(13, 0, 11))
+        .fg(Color::Rgb(83, 250, 171))
+        .add_modifier(Modifier::BOLD);
     let mut list_state = ListState::default();
-    list_state.select(Some(state.hist_selected));
+    if state.menu_active && state.mode == InputMode::Menu {
+        list_state.select(Some(state.hist_selected));
+    }
 
     let mut history_entries: Vec<String> = Vec::new();
     let len = state.history.len();

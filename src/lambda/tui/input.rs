@@ -3,13 +3,12 @@
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 use color_eyre::eyre::{Result, bail};
-use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+use crossterm::event::{KeyCode, KeyEvent};
 
-use log::{debug, error, info};
+use log::{error, info};
 
 use crate::lambda::{
     path::LPath,
-    term::{LAMBDA_CHAR, Term},
     tui::{
         menucontrol::MenuItem,
         pages::history::hist_handle_keypress,
@@ -33,6 +32,7 @@ pub fn handle_keypress(key: &KeyEvent, state: &mut AppState) -> Result<()> {
             code => {
                 if state.menu_active {
                     match code {
+                        KeyCode::Char(':') => state.mode = InputMode::Cmd("".to_string(), 0),
                         KeyCode::Esc => state.menu_active = false,
                         _ => match state.current_menu_item() {
                             MenuItem::Hist => {
