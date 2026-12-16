@@ -11,6 +11,8 @@ use color_eyre::eyre::{Result, bail};
 
 use crate::lambda::dictionary::Dictionary;
 
+use log::info;
+
 pub const LAMBDA_CHAR: char = '\u{03bb}';
 
 #[derive(Clone, Debug, PartialEq)]
@@ -226,7 +228,7 @@ impl Term {
     }
 
     pub fn beta_reduce(&self) -> Result<Term> {
-        // eprintln!("beta_reduce: {self}");
+        info!("beta_reduce: {self}");
         match self {
             Term::Var(c) => Ok(Term::Var(*c)),
             Term::Name(c) => Ok(Term::Name(*c)),
@@ -251,7 +253,9 @@ impl Term {
                     Ok(Term::Var(*c))
                 }
             }
-            Term::Name(c) => Ok(Term::Name(*c)),
+            Term::Name(c) => Ok(Term::Appl(
+                                    Box::new(Term::Abs(ch, Box::new(Term::Name(*c)))),
+                                    Box::new(term.clone()))),
             Term::Abs(c, t) => {
                 if *c == ch {
                     Ok(term.clone())

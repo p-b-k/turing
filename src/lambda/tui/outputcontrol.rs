@@ -40,7 +40,7 @@ pub fn render_control_box(state: &AppState, frame: &mut Frame, rect: &Rect) {
 
 pub fn render_control_box_default(_: &AppState, frame: &mut Frame, rect: &Rect, block: Block) {
     frame.render_widget(
-        Paragraph::new("Info Area").left_aligned().block(block),
+        Paragraph::new("To Be Implemented").left_aligned().block(block),
         *rect,
     );
 }

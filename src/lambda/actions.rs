@@ -135,7 +135,7 @@ pub fn action_define_term(state: &mut AppState, args: &Vec<String>) -> Result<()
     let term = Term::parse(args[1].as_str())?;
 
     state.dict.update_last(&term)?;
-    state.dict.insert(name, term)?;
+    state.dict.insert_session(name, term)?;
 
     Ok(())
 }
