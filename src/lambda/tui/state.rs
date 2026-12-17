@@ -321,6 +321,8 @@ impl AppState {
     pub fn append_to_history(&mut self, term: Term) {
         if self.history.len() == 0 || term != self.history[self.history.len() - 1] {
             self.history.push(term);
+
+            // keep the selected row the same, unless it's the first row
             if self.hist_selected > 0 {
                 self.hist_selected = self.hist_selected + 1;
             }
@@ -336,7 +338,12 @@ impl AppState {
         if self.history.len() == 0 {
             self.history = Vec::from([self.term.clone()]);
             self.hist_selected = 0;
-        } else if !(self.hist_selected > self.history.len()) {
+        } else if !(self.hist_selected < self.history.len()) {
+            info!(
+                "delete_history: setting hist selelcted to {} from {}",
+                self.hist_selected,
+                self.history.len() - 1
+            );
             self.hist_selected = self.history.len() - 1;
         }
     }
