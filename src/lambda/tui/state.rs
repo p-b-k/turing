@@ -327,6 +327,20 @@ impl AppState {
         }
     }
 
+    pub fn current_history(&self) -> Term {
+        self.history[self.history.len() - (1 + self.hist_selected)].clone()
+    }
+
+    pub fn delete_history(&mut self, index: usize) {
+        self.history.remove(index);
+        if self.history.len() == 0 {
+            self.history = Vec::from([self.term.clone()]);
+            self.hist_selected = 0;
+        } else if !(self.hist_selected > self.history.len()) {
+            self.hist_selected = self.history.len() - 1;
+        }
+    }
+
     pub fn move_hist_up(&mut self, amount: usize) -> Result<()> {
         info!("move_hist_up: called with {amount}");
         if self.hist_selected < amount {

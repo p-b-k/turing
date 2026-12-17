@@ -44,9 +44,12 @@ pub fn hist_handle_keypress(state: &mut AppState, key: &KeyEvent) -> Result<()> 
         KeyCode::Char('k') => state.hist_move_up(1),
         KeyCode::Up => state.hist_move_up(1),
         KeyCode::Enter => {
-            let t = state.history[state.history.len() - (1 + state.hist_selected)].clone();
+            let t = state.current_history();
             state.append_to_history(state.term.clone());
             state.update(&t)?;
+        }
+        KeyCode::Backspace => {
+            state.delete_history(state.history.len() - (state.hist_selected + 1));
         }
         _ => {
             // Do Nothing
