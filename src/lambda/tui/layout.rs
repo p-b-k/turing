@@ -22,6 +22,15 @@ pub enum Page {
 }
 
 #[derive(Clone, Debug, PartialEq)]
+pub enum InputMode {
+    Main,
+    Term(String, String, usize),
+    Menu(usize),
+    Cmd,
+    Query,
+}
+
+#[derive(Clone, Debug, PartialEq)]
 pub enum Layout {
     Split(Direction, usize, Box<Layout>, Box<Layout>),
     // TODO Change MenuItem to something else, like Window or something
