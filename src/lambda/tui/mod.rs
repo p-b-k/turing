@@ -1,3 +1,4 @@
+pub mod layout;
 pub mod cmdeditor;
 pub mod input;
 pub mod logs;
