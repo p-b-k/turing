@@ -8,11 +8,13 @@ use color_eyre::eyre::{Result, bail};
 
 use crate::lambda::term::Term;
 
+#[derive(Clone, Debug)]
 pub struct DictEntry {
     term: Box<Term>,
     pub source: Option<String>,
 }
 
+#[derive(Debug)]
 pub struct Dictionary {
     map: HashMap<char, DictEntry>,
 }

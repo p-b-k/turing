@@ -1,0 +1,164 @@
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+// Application State
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+use std::sync::{Arc, Mutex};
+
+use color_eyre::eyre::{Result, bail};
+use crossterm::event::KeyEvent;
+use log::{Level, warn};
+use ratatui::style::Color;
+
+use crate::lambda::{
+    dictionary::Dictionary,
+    path::LPath,
+    term::Term,
+    tui::{
+        layout::{Layout, WPath},
+        logs::LogEntry,
+        page::Page,
+        termeditor::term_handle_keypress,
+    },
+};
+
+const DEMO_EXPR: &str = "(\\f.(\\x.f(xx))\\x.f(xx))N";
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum InputMode {
+    Exit,
+    Term(String, String, usize),
+    Cmd(String, usize),
+    Page,
+    Menu(usize),
+    Query,
+}
+
+impl InputMode {
+    pub fn to_name(&self) -> &str {
+        match self {
+            Self::Exit => "exit",
+            Self::Term(_, _, _) => "term",
+            Self::Cmd(_, _) => "cmd",
+            Self::Page => "page",
+            Self::Menu(_) => "menu",
+            Self::Query => "query",
+        }
+    }
+
+    pub fn handle_keypress(&self, key: &KeyEvent, state: &mut AppState) -> Result<InputMode> {
+        match self {
+            Self::Exit => bail!(
+                "handle_keypress: Can't get here (state = {})",
+                self.to_name()
+            ),
+            Self::Term(orig, sofar, index) => {
+                // TODO: wire up to term editor
+                warn!("handle_keypress: not implemented for {}", self.to_name());
+                // Ok(state.mode.clone())
+                term_handle_keypress(state, key, orig, sofar, *index)
+            }
+            _ => {
+                // TODO: wire up to term editor
+                warn!("handle_keypress: not implemented for {}", self.to_name());
+                Ok(state.mode.clone())
+            }
+        }
+    }
+}
+
+#[derive(Debug)]
+pub struct AppConfig {
+    pub main_bg: Color,
+    pub main_fg: Color,
+    pub menu_hl: Color,
+    pub menu_bd: Color,
+    pub term_hl: Color,
+    pub beta_bg: Color,
+    pub beta_fg: Color,
+    pub beta_hl: Color,
+    pub beta_vl: Color,
+}
+
+impl AppConfig {
+    pub fn default() -> AppConfig {
+        AppConfig {
+            main_bg: Color::Rgb(43, 0, 21),
+            main_fg: Color::Rgb(255, 225, 155),
+            menu_hl: Color::LightGreen,
+            menu_bd: Color::LightGreen,
+            term_hl: Color::LightBlue,
+            beta_bg: Color::Rgb(42, 0, 21),
+            beta_fg: Color::Rgb(155, 155, 55),
+            beta_hl: Color::Rgb(255, 255, 55),
+            beta_vl: Color::Rgb(0, 255, 0),
+        }
+    }
+}
+#[derive(Debug)]
+pub struct AppState {
+    pub cfg: AppConfig,
+    pub term: Term,
+    pub tfocus: LPath,
+    pub layout: Layout,
+    pub lfocus: WPath,
+    pub mode: InputMode,
+    pub logs: Arc<Mutex<Vec<LogEntry>>>,
+    pub hist: Vec<Term>,
+    pub dict: Dictionary,
+}
+
+impl AppState {
+    pub fn new() -> AppState {
+        let state = AppState {
+            cfg: AppConfig::default(),
+            term: Term::parse("x").unwrap().as_ref().clone(),
+            tfocus: LPath::End,
+            layout: Layout::Window(Page::Logs(Level::Debug, Option::None), 0, 0),
+            lfocus: WPath::End,
+            mode: InputMode::Menu(0),
+            logs: Arc::new(Mutex::new(Vec::new())),
+            hist: Vec::new(),
+            dict: Dictionary::new(),
+        };
+
+        state
+    }
+
+    pub fn demo() -> AppState {
+        let mut state = AppState::new();
+
+        state.term = Term::parse(DEMO_EXPR).unwrap().as_ref().clone();
+
+        state
+    }
+
+    pub fn update(&mut self, term: &Term) -> Result<()> {
+        self.term = term.clone();
+
+        Ok(())
+    }
+
+    pub fn get_logs<F>(&self, max: usize, filter: F) -> Vec<LogEntry>
+    where
+        F: Fn(&LogEntry) -> bool,
+    {
+        let mut out = Vec::new();
+
+        let vec = self.logs.lock().unwrap();
+
+        let mut cnt: usize = 0;
+
+        for x in vec.iter().rev() {
+            if cnt < max {
+                if filter(x) {
+                    out.push(x.clone());
+                    cnt = cnt + 1;
+                }
+            } else {
+                break;
+            }
+        }
+
+        out
+    }
+}

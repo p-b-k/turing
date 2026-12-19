@@ -170,3 +170,42 @@ mod tests {
         Ok(())
     }
 }
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum RPath {
+    Start,
+    Left(Box<RPath>),
+    Right(Box<RPath>),
+    Body(Box<RPath>),
+}
+
+impl RPath {
+    pub fn reverse(&self) -> LPath {
+        Self::reverse_walk(&self, LPath::End)
+    }
+
+    fn reverse_walk(&self, sofar: LPath) -> LPath {
+        // eprintln!("reverse_walk: sofar = {sofar}");
+        match self {
+            Self::Start => sofar,
+            Self::Left(prev) => prev.reverse_walk(LPath::Left(Box::new(sofar))),
+            Self::Right(prev) => prev.reverse_walk(LPath::Right(Box::new(sofar))),
+            Self::Body(prev) => prev.reverse_walk(LPath::Body(Box::new(sofar))),
+        }
+    }
+
+    fn as_string(&self) -> String {
+        match self {
+            RPath::Start => format!(""),
+            RPath::Body(n) => format!("b{}", n.as_string()),
+            RPath::Left(n) => format!("l{}", n.as_string()),
+            RPath::Right(n) => format!("r{}", n.as_string()),
+        }
+    }
+}
+
+impl Display for RPath {
+    fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
+        write!(f, "{}", self.as_string())
+    }
+}

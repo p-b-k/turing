@@ -17,9 +17,9 @@ use log::{debug, error};
 use crate::lambda::{
     old_tui::{
         menucontrol::MenuItem,
-        state::{AppConfig, AppState, InputMode, RPath},
+        state::{AppConfig, AppState, InputMode},
     },
-    path::LPath,
+    path::{LPath, RPath},
     term::{LAMBDA_CHAR, Term},
 };
 

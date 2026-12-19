@@ -8,11 +8,10 @@ use log::{Level, debug, info};
 
 use color_eyre::eyre::Result;
 use ratatui::style::Color;
-use std::fmt::{Display, Formatter, Result as FmtResult};
 
 use crate::lambda::{
     old_tui::menucontrol::{MenuItem, list_available_menu_items},
-    path::LPath,
+    path::{LPath, RPath},
     term::Term,
     tui::logs::LogEntry,
 };
@@ -421,45 +420,6 @@ impl AppState {
             &self.menu[self.selected]
         } else {
             &self.menu[self.menu.len() - 1]
-        }
-    }
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub enum RPath {
-    Start,
-    Left(Box<RPath>),
-    Right(Box<RPath>),
-    Body(Box<RPath>),
-}
-
-fn as_string(path: &RPath) -> String {
-    match path {
-        RPath::Start => format!(""),
-        RPath::Body(n) => format!("b{}", as_string(n.as_ref())),
-        RPath::Left(n) => format!("l{}", as_string(n.as_ref())),
-        RPath::Right(n) => format!("r{}", as_string(n.as_ref())),
-    }
-}
-
-impl Display for RPath {
-    fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
-        write!(f, "{}", as_string(self))
-    }
-}
-
-impl RPath {
-    pub fn reverse(&self) -> LPath {
-        Self::reverse_walk(&self, LPath::End)
-    }
-
-    fn reverse_walk(&self, sofar: LPath) -> LPath {
-        // eprintln!("reverse_walk: sofar = {sofar}");
-        match self {
-            Self::Start => sofar,
-            Self::Left(prev) => prev.reverse_walk(LPath::Left(Box::new(sofar))),
-            Self::Right(prev) => prev.reverse_walk(LPath::Right(Box::new(sofar))),
-            Self::Body(prev) => prev.reverse_walk(LPath::Body(Box::new(sofar))),
         }
     }
 }

@@ -1,0 +1,117 @@
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+// GUI Terminal for lambda caclulating
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+use std::{
+    env,
+    sync::{Arc, mpsc},
+    thread,
+};
+
+use color_eyre::eyre::Result;
+use ratatui::{
+    DefaultTerminal, Frame,
+    layout::{Constraint, Direction, Layout},
+};
+
+use log::{LevelFilter, error};
+
+use turing::lambda::{
+    term::Term,
+    tui::{
+        cmdeditor::render_cmdstat_box,
+        logs::{LALog, LogEntry, LogWriter, start_logger},
+        page::render_page_window,
+        state::{AppState, InputMode},
+        termeditor::render_term_window,
+    },
+};
+
+fn main() -> color_eyre::Result<()> {
+    color_eyre::install()?;
+
+    ratatui::run(app)?;
+
+    Ok(())
+}
+
+fn app(terminal: &mut DefaultTerminal) -> std::io::Result<()> {
+    let (tx, rx) = mpsc::channel::<LogEntry>();
+
+    let _ = log::set_boxed_logger(Box::new(LALog::new(tx)));
+    log::set_max_level(LevelFilter::Trace);
+
+    let mut state = AppState::demo();
+    let log_writer = LogWriter::from(Arc::clone(&state.logs), rx);
+
+    prepare_state(&mut state);
+
+    thread::spawn(move || start_logger(&log_writer));
+
+    while state.mode != InputMode::Exit {
+        terminal.draw(|frame| {
+            match render(frame, &mut state) {
+                Err(e) => {
+                    error!("{e}");
+                }
+                _ => {
+                    // Do Nothing
+                }
+            }
+        })?;
+
+        match crossterm::event::read() {
+            Ok(event) => {
+                match event.as_key_event() {
+                    Option::Some(ke) => match state.mode.clone().handle_keypress(&ke, &mut state) {
+                        Ok(m) => state.mode = m,
+                        Err(e) => {
+                            error!("Error handling keypress: {e}");
+                        }
+                    },
+                    Option::None => {
+                        // No Nothing
+                    }
+                }
+            }
+            Err(e) => {
+                error!("Error reading keypress: {e}");
+            }
+        }
+    }
+
+    Ok(())
+}
+
+fn render(frame: &mut Frame, state: &AppState) -> Result<()> {
+    let [term_box, main_box, cmdstat_box] = Layout::default()
+        .direction(Direction::Vertical)
+        .constraints([
+            Constraint::Length(3),
+            Constraint::Fill(1),
+            Constraint::Length(1),
+        ])
+        .areas(frame.area());
+
+    // Render lambda term
+    render_term_window(&state, frame, &term_box)?;
+
+    // Render Status
+    render_cmdstat_box(&state, frame, &cmdstat_box)?;
+
+    // Render page
+    render_page_window(&state, frame, main_box)?;
+
+    Ok(())
+}
+
+fn prepare_state(state: &mut AppState) {
+    let args: Vec<String> = env::args().collect();
+
+    // TODO Read color overrides
+
+    if args.len() > 1 {
+        let term = Term::parse(args[1].as_str()).unwrap();
+        state.term = term.as_ref().clone();
+    }
+}
