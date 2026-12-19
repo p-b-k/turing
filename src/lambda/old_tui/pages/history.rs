@@ -11,7 +11,7 @@ use ratatui::{
     widgets::{Block, List, ListState},
 };
 
-use crate::lambda::tui::state::{AppState, InputMode};
+use crate::lambda::old_tui::state::{AppState, InputMode};
 
 pub fn render_history(state: &AppState, frame: &mut Frame, rect: &Rect, block: Block) {
     let highlight = Style::default()

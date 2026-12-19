@@ -8,13 +8,13 @@ use crossterm::event::{KeyCode, KeyEvent};
 use log::{error, info};
 
 use crate::lambda::{
-    path::LPath,
-    tui::{
+    old_tui::{
         menucontrol::MenuItem,
         pages::history::hist_handle_keypress,
         state::{AppState, InputMode, replace_with},
         termeditor::term_handle_keypress,
     },
+    path::LPath,
 };
 
 pub fn handle_keypress(key: &KeyEvent, state: &mut AppState) -> Result<()> {

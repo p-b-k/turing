@@ -15,12 +15,12 @@ use ratatui::{
 use log::{debug, error};
 
 use crate::lambda::{
-    path::LPath,
-    term::{LAMBDA_CHAR, Term},
-    tui::{
+    old_tui::{
         menucontrol::MenuItem,
         state::{AppConfig, AppState, InputMode, RPath},
     },
+    path::LPath,
+    term::{LAMBDA_CHAR, Term},
 };
 
 pub fn render_term_window(state: &AppState, frame: &mut Frame, rect: &Rect) {

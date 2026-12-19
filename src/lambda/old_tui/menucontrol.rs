@@ -14,9 +14,9 @@ use ratatui::{
 use log::{debug, error};
 
 use crate::lambda::{
+    old_tui::state::{AppState, FreeVar, InputMode},
     path::LPath,
     term::Term,
-    tui::state::{AppState, FreeVar, InputMode},
 };
 
 const MENU_ARROW: &str = "\u{1f449} ";
@@ -75,7 +75,7 @@ impl MenuItem {
         }
     }
 
-    pub fn label (&self, state : &AppState) -> String {
+    pub fn label(&self, state: &AppState) -> String {
         match self {
             Self::Logs => format!("Log Messages"),
             Self::Vars => format!("Free Variables"),
@@ -86,7 +86,7 @@ impl MenuItem {
             Self::Abss => format!("Abstractions"),
             Self::Appls => format!("Applications"),
             Self::Dict => format!("Defined Named Terms"),
-            Self::Hist => format!("Term History")
+            Self::Hist => format!("Term History"),
         }
     }
 }
@@ -134,8 +134,8 @@ pub fn list_available_menu_items<'a>(state: &AppState) -> Vec<MenuItem> {
 
 pub fn render_menu_box(state: &AppState, frame: &mut Frame, rect: &Rect) {
     let (outline_color, menu_mode) = match (&state.mode, &state.menu_active) {
-        (InputMode::Menu, true)  => (state.cfg.main_fg, true),
-        (InputMode::Menu, false)  => (state.cfg.menu_hl, true),
+        (InputMode::Menu, true) => (state.cfg.main_fg, true),
+        (InputMode::Menu, false) => (state.cfg.menu_hl, true),
         _ => (state.cfg.main_fg, false),
     };
     let outline = Block::default()

@@ -11,7 +11,7 @@ use ratatui::{
 
 use log::Level;
 
-use crate::lambda::tui::state::AppState;
+use crate::lambda::old_tui::state::AppState;
 
 pub fn render_logs(state: &AppState, frame: &mut Frame, rect: &Rect, block: Block) {
     let highlight = Style::default().add_modifier(Modifier::BOLD);

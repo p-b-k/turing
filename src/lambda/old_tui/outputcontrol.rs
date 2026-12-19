@@ -11,7 +11,7 @@ use ratatui::{
     widgets::{Block, BorderType, Borders, Padding, Paragraph},
 };
 
-use crate::lambda::tui::{
+use crate::lambda::old_tui::{
     menucontrol::MenuItem,
     pages::{history::render_history, logs::render_logs},
     state::AppState,
@@ -40,7 +40,9 @@ pub fn render_control_box(state: &AppState, frame: &mut Frame, rect: &Rect) {
 
 pub fn render_control_box_default(_: &AppState, frame: &mut Frame, rect: &Rect, block: Block) {
     frame.render_widget(
-        Paragraph::new("To Be Implemented").left_aligned().block(block),
+        Paragraph::new("To Be Implemented")
+            .left_aligned()
+            .block(block),
         *rect,
     );
 }

@@ -4,7 +4,7 @@
 
 use ratatui::{Frame, layout::Rect, widgets::Paragraph};
 
-use crate::lambda::tui::state::{AppState, InputMode};
+use crate::lambda::old_tui::state::{AppState, InputMode};
 
 const START_INFO: &str = "Type':help' for help";
 

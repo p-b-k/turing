@@ -11,12 +11,10 @@ use ratatui::style::Color;
 use std::fmt::{Display, Formatter, Result as FmtResult};
 
 use crate::lambda::{
+    old_tui::menucontrol::{MenuItem, list_available_menu_items},
     path::LPath,
     term::Term,
-    tui::{
-        logs::LogEntry,
-        menucontrol::{MenuItem, list_available_menu_items},
-    },
+    tui::logs::LogEntry,
 };
 
 const DEMO_EXPR: &str = "((\\x.xy)c)((\\a.y)(aba))";

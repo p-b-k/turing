@@ -18,16 +18,16 @@ use ratatui::{
 use log::LevelFilter;
 
 use turing::lambda::{
-    term::Term,
-    tui::{
+    old_tui::{
         cmdeditor::render_cmdstat_box,
         input::handle_keypress,
-        logs::{LALog, LogEntry, LogWriter, start_logger},
         menucontrol::{list_available_menu_items, render_menu_box},
         outputcontrol::render_control_box,
         state::{AppState, InputMode},
         termeditor::render_term_window,
     },
+    term::Term,
+    tui::logs::{LALog, LogEntry, LogWriter, start_logger},
 };
 
 fn main() -> color_eyre::Result<()> {
