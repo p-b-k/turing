@@ -12,6 +12,7 @@ use color_eyre::eyre::Result;
 use ratatui::{
     DefaultTerminal, Frame,
     layout::{Constraint, Direction, Layout},
+    widgets::Clear,
 };
 
 use log::{LevelFilter, error};
@@ -48,6 +49,7 @@ fn app(terminal: &mut DefaultTerminal) -> std::io::Result<()> {
 
     thread::spawn(move || start_logger(&log_writer));
 
+    let _ = terminal.clear();
     while state.mode != InputMode::Exit {
         terminal.draw(|frame| {
             match render(frame, &mut state) {

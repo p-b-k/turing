@@ -115,7 +115,7 @@ impl AppState {
             tfocus: LPath::End,
             layout: Layout::Window(Page::Logs(Level::Debug, Option::None), 0, 0),
             lfocus: WPath::End,
-            mode: InputMode::Menu(0),
+            mode: InputMode::Page,
             logs: Arc::new(Mutex::new(Vec::new())),
             hist: Vec::new(),
             dict: Dictionary::new(),

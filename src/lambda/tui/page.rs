@@ -43,4 +43,13 @@ impl Page {
             }
         }
     }
+
+    pub fn to_name(&self) -> &str {
+        match self {
+            Self::Help => "Help",
+            Self::Logs(_, _) => "Logs",
+            Self::Hist => "History",
+            Self::Term => "Term Analyzer",
+        }
+    }
 }

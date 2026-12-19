@@ -7,7 +7,10 @@ use log::error;
 use ratatui::{
     Frame,
     layout::{Constraint, Direction as RatDir, Layout as RatLayout, Rect},
-    widgets::Block,
+    prelude::Stylize,
+    style::{Color, Style},
+    text::Line,
+    widgets::{Block, BorderType, Borders},
 };
 
 use crate::lambda::tui::{page::Page, state::AppState};
@@ -63,12 +66,17 @@ impl Layout {
         wpath: &WPath,
         rpath: RWPath,
     ) -> Result<()> {
-        error!("render_page_window: Not implemeted yet");
         match self {
             // Render the specified page
             Self::Window(page, roff, coff) => {
-                // TODO: Implement
-                let block = get_block(state, page);
+                let outline_color = Color::LightGreen;
+                let page_name = page.to_name();
+                let block = get_block(state, page)
+                    .bg(state.cfg.main_bg)
+                    .borders(Borders::ALL)
+                    .border_type(BorderType::Rounded)
+                    .border_style(Style::default().fg(outline_color))
+                    .title(Line::from(page_name).fg(state.cfg.main_fg));
 
                 page.render(state, frame, rect, block, *roff, *coff)
             }

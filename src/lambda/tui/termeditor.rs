@@ -9,10 +9,10 @@ use ratatui::{
     layout::Rect,
     style::{Color, Modifier, Style},
     text::{Line, Span},
-    widgets::{Block, BorderType, Borders, Padding, Paragraph},
+    widgets::{Block, BorderType, Borders, Clear, Padding, Paragraph},
 };
 
-use log::debug;
+use log::{debug, info};
 
 use crate::lambda::{
     path::{LPath, RPath},
@@ -21,6 +21,8 @@ use crate::lambda::{
 };
 
 pub fn render_term_window(state: &AppState, frame: &mut Frame, rect: &Rect) -> Result<()> {
+    info!("render_term_window: called, mode = {:?}", state.mode);
+    frame.render_widget(Clear, *rect);
     match &state.mode {
         InputMode::Term(_, sofar, index) => {
             let term_valid = match Term::parse(sofar) {
@@ -85,17 +87,22 @@ pub fn render_term_window(state: &AppState, frame: &mut Frame, rect: &Rect) -> R
                         .padding(Padding::top(0)),
                 ),
                 *rect,
-            )
-        }
-        _ => frame.render_widget(
-            Paragraph::new(" ")
-                .centered()
-                .block(Block::default().padding(Padding::top(1))),
-            *rect,
-        ),
-    }
+            );
 
-    Ok(())
+            Ok(())
+        }
+        _ => {
+            info!("render_term_window: about to render widget");
+
+            frame.render_widget(
+                Paragraph::new(format!("{} ", state.term))
+                    .centered()
+                    .block(Block::default().padding(Padding::top(1))),
+                *rect,
+            );
+            Ok(())
+        }
+    }
 }
 
 fn get_free_variable_spans<'a>(term: &Term, v: char) -> Vec<Span<'a>> {
