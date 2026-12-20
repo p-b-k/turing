@@ -3,10 +3,19 @@
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 use color_eyre::eyre::Result;
+use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use log::{Level, warn};
-use ratatui::{Frame, layout::Rect, widgets::Block};
+use ratatui::{
+    Frame,
+    layout::Rect,
+    widgets::{Block, Paragraph},
+};
 
-use crate::lambda::tui::{layout::RWPath, pages::logs::render_logs, state::AppState};
+use crate::lambda::tui::{
+    layout::RWPath,
+    pages::logs::render_logs,
+    state::{AppEnv, AppState, InputMode},
+};
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Page {
@@ -39,6 +48,8 @@ impl Page {
             _ => {
                 // TODO: Implement
                 warn!("Page rendering not implemented: {self:?}");
+                let graph = Paragraph::new("").block(block);
+                frame.render_widget(graph, rect);
                 Ok(())
             }
         }
@@ -52,4 +63,20 @@ impl Page {
             Self::Term => "Term Analyzer",
         }
     }
+}
+
+pub fn page_handle_keypress(state: &mut AppState, _: &AppEnv, key: &KeyEvent) -> Result<InputMode> {
+    match (key.code, key.modifiers) {
+        (KeyCode::Char(':'), KeyModifiers::NONE) => state.mode = InputMode::Cmd("".to_string(), 0),
+        (KeyCode::Char('t'), KeyModifiers::NONE) => {
+            let tstring = format!("{}", state.term);
+            let len = tstring.chars().count();
+            state.mode = InputMode::Term(tstring.clone(), tstring, len);
+        }
+        _ => {
+            // Do Nothing
+        }
+    }
+
+    Ok(state.mode.clone())
 }

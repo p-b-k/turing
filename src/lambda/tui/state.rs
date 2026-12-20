@@ -16,9 +16,9 @@ use crate::lambda::{
     tui::{
         cmdeditor::cmd_handle_keypress,
         command::CommandReg,
-        layout::{Layout, WPath},
+        layout::{Direction, Layout, WPath},
         logs::LogEntry,
-        page::Page,
+        page::{Page, page_handle_keypress},
         termeditor::term_handle_keypress,
     },
 };
@@ -62,6 +62,7 @@ impl InputMode {
             Self::Term(orig, sofar, index) => {
                 term_handle_keypress(state, env, key, orig, sofar, *index)
             }
+            Self::Page => page_handle_keypress(state, env, key),
             _ => {
                 // TODO: wire up to term editor
                 warn!("handle_keypress: not implemented for {}", self.to_name());
@@ -146,7 +147,12 @@ impl AppState {
 
         state.term = Term::parse(DEMO_EXPR).unwrap().as_ref().clone();
         state.mode = InputMode::Cmd("".to_string(), 0);
-        state.layout = Layout::Window(Page::Logs(Level::Debug, Option::None), 0, 0);
+        state.layout = Layout::Split(
+            Direction::North,
+            10,
+            Box::new(Layout::Window(Page::Logs(Level::Debug, Option::None), 0, 0)),
+            Box::new(Layout::Window(Page::Term, 0, 0)),
+        );
 
         state
     }
