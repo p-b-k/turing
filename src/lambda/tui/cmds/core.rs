@@ -7,12 +7,15 @@ use crate::lambda::tui::{
     state::{AppState, InputMode},
 };
 
+use log::info;
+
 pub fn get_core_commands() -> Vec<Command> {
     vec![
         Command {
             id: "quit".to_string(),
             desc: "Exits the application".to_string(),
             func: Box::new(|_, state: &mut AppState| {
+                info!("Setting state to {:?}", InputMode::Exit);
                 state.mode = InputMode::Exit;
                 Ok(())
             }),

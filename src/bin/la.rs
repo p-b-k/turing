@@ -14,7 +14,7 @@ use ratatui::{
     layout::{Constraint, Direction, Layout},
 };
 
-use log::{LevelFilter, error, warn};
+use log::{LevelFilter, error, info, warn};
 
 use turing::lambda::{
     term::Term,
@@ -84,6 +84,8 @@ fn app(terminal: &mut DefaultTerminal) -> std::io::Result<()> {
                 error!("Error reading keypress: {e}");
             }
         }
+
+        info!("state mode = {:?}", state.mode);
     }
 
     Ok(())

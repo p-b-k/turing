@@ -4,7 +4,7 @@
 
 use color_eyre::eyre::{Result, bail};
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
-use log::debug;
+use log::info;
 use ratatui::{Frame, layout::Rect, widgets::Paragraph};
 
 use crate::lambda::tui::state::{AppEnv, AppState, InputMode};
@@ -54,8 +54,9 @@ pub fn cmd_handle_keypress(
 ) -> Result<InputMode> {
     match (key.code, key.modifiers) {
         (KeyCode::Enter, KeyModifiers::NONE) => {
+            state.mode = InputMode::Page;
             execute_command(state, env, sofar)?;
-            Ok(InputMode::Page)
+            Ok(state.mode.clone())
         }
         (KeyCode::Esc, KeyModifiers::NONE) => Ok(InputMode::Page),
         (KeyCode::Backspace, KeyModifiers::NONE) => {
@@ -74,7 +75,6 @@ pub fn cmd_handle_keypress(
         }
         (KeyCode::Char(c), KeyModifiers::NONE) => {
             if !c.is_control() {
-                debug!("Pressed {c}");
                 insert_at(sofar, c, index)
             } else {
                 // Do Nothing
@@ -91,12 +91,18 @@ pub fn cmd_handle_keypress(
 fn execute_command(state: &mut AppState, env: &AppEnv, line: &str) -> Result<()> {
     let (cmd_id, remainder) = split_cmd_line(line);
 
+    info!("execute_command, cmd_id = {cmd_id}");
+
     let cmd = env.reg.lookup(&cmd_id);
     match &cmd {
         Option::None => {
+            info!("execute_command, {cmd_id} not found");
             bail!("Command [{cmd_id}] not defined")
         }
-        Option::Some(cmd) => (cmd.func)(&remainder, state),
+        Option::Some(cmd) => {
+            info!("execute_command, {cmd_id} found");
+            (cmd.func)(&remainder, state)
+        }
     }
 }
 
