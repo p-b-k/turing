@@ -2,7 +2,10 @@
 // Application State
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-use std::sync::{Arc, Mutex};
+use std::{
+    collections::HashMap,
+    sync::{Arc, Mutex},
+};
 
 use color_eyre::eyre::{Result, bail};
 use crossterm::event::KeyEvent;
@@ -14,6 +17,7 @@ use crate::lambda::{
     path::LPath,
     term::Term,
     tui::{
+        command::{Command, CommandReg},
         layout::{Layout, WPath},
         logs::LogEntry,
         page::Page,
@@ -94,7 +98,7 @@ impl AppConfig {
         }
     }
 }
-#[derive(Debug)]
+
 pub struct AppState {
     pub cfg: AppConfig,
     pub term: Term,
@@ -105,6 +109,7 @@ pub struct AppState {
     pub logs: Arc<Mutex<Vec<LogEntry>>>,
     pub hist: Vec<Term>,
     pub dict: Dictionary,
+    pub cmds: CommandReg,
 }
 
 impl AppState {
@@ -113,12 +118,13 @@ impl AppState {
             cfg: AppConfig::default(),
             term: Term::parse("x").unwrap().as_ref().clone(),
             tfocus: LPath::End,
-            layout: Layout::Window(Page::Logs(Level::Debug, Option::None), 0, 0),
+            layout: Layout::Window(Page::Help, 0, 0),
             lfocus: WPath::End,
             mode: InputMode::Page,
             logs: Arc::new(Mutex::new(Vec::new())),
             hist: Vec::new(),
             dict: Dictionary::new(),
+            cmds: CommandReg::new(),
         };
 
         state
@@ -128,6 +134,8 @@ impl AppState {
         let mut state = AppState::new();
 
         state.term = Term::parse(DEMO_EXPR).unwrap().as_ref().clone();
+        state.mode = InputMode::Cmd("".to_string(), 0);
+        state.layout = Layout::Window(Page::Logs(Level::Debug, Option::None), 0, 0);
 
         state
     }

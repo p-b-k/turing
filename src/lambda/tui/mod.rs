@@ -1,4 +1,6 @@
 pub mod cmdeditor;
+pub mod cmds;
+pub mod command;
 pub mod layout;
 pub mod logs;
 pub mod page;

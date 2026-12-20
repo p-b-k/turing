@@ -3,6 +3,7 @@
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 use color_eyre::eyre::Result;
+use log::info;
 use ratatui::{Frame, layout::Rect, widgets::Paragraph};
 
 use crate::lambda::tui::state::{AppState, InputMode};
@@ -22,6 +23,7 @@ fn get_command_line_content(sofar: &String, idx: usize) -> String {
 }
 
 pub fn render_cmdstat_box(state: &AppState, frame: &mut Frame, rect: &Rect) -> Result<()> {
+    info!("render_cmdstat_box: calling");
     match &state.mode {
         InputMode::Cmd(sofar, idx) => {
             let cmd_line = get_command_line_content(sofar, *idx);

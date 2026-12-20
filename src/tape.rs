@@ -28,8 +28,8 @@ where
         A: Clone,
     {
         match self.map.get(key) {
-            Some(c) => Some(c.clone()),
-            None => None,
+            Option::Some(c) => Some(c.clone()),
+            Option::None => None,
         }
     }
 
@@ -40,28 +40,28 @@ where
         let k = key.clone();
 
         match val {
-            Some(c) => {
+            Option::Some(c) => {
                 self.map.insert(key.clone(), c);
                 match self.bounds {
-                    Some((l, h)) => {
+                    Option::Some((l, h)) => {
                         if k < l {
                             self.bounds = Some((k, h))
                         } else if k > h {
                             self.bounds = Some((l, k))
                         }
                     }
-                    None => self.bounds = Some((k.clone(), k)),
+                    Option::None => self.bounds = Some((k.clone(), k)),
                 }
             }
-            None => {
+            Option::None => {
                 self.map.remove(key);
                 match self.bounds {
-                    Some((l, h)) => {
+                    Option::Some((l, h)) => {
                         if k == l || k == h {
                             self.bounds = self.bounds();
                         }
                     }
-                    None => {
+                    Option::None => {
                         // Can't get here I shouldn't think
                     }
                 }

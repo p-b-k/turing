@@ -12,15 +12,15 @@ use color_eyre::eyre::Result;
 use ratatui::{
     DefaultTerminal, Frame,
     layout::{Constraint, Direction, Layout},
-    widgets::Clear,
 };
 
-use log::{LevelFilter, error};
+use log::{LevelFilter, error, warn};
 
 use turing::lambda::{
     term::Term,
     tui::{
         cmdeditor::render_cmdstat_box,
+        cmds::core::get_core_commands,
         logs::{LALog, LogEntry, LogWriter, start_logger},
         page::render_page_window,
         state::{AppState, InputMode},
@@ -108,6 +108,14 @@ fn render(frame: &mut Frame, state: &AppState) -> Result<()> {
 }
 
 fn prepare_state(state: &mut AppState) {
+    // Populate Commands
+    for c in get_core_commands() {
+        if let Err(e) = state.cmds.add(c, false) {
+            warn!("{e}");
+        }
+    }
+
+    // Process Arguments
     let args: Vec<String> = env::args().collect();
 
     // TODO Read color overrides
