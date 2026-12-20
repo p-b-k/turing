@@ -19,6 +19,12 @@ pub struct Command {
     pub apt: ApplicableFn,
 }
 
+impl Command {
+    pub fn execute(&self, state: &mut AppState, line: &str) -> Result<()> {
+        (self.func)(&line.to_string(), state)
+    }
+}
+
 pub struct CommandReg {
     map: HashMap<String, Box<Command>>,
     aliases: HashMap<String, String>,

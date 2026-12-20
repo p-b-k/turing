@@ -5,7 +5,7 @@
 use color_eyre::eyre::{Result, bail};
 use crossterm::event::{KeyCode, KeyEvent};
 
-use log::{error, info};
+use log::error;
 
 use crate::lambda::{
     old_tui::{
@@ -98,7 +98,6 @@ pub fn local_input_handler(item: &MenuItem, key: &KeyEvent, state: &mut AppState
 }
 
 fn apply_beta(state: &mut AppState, path: &LPath) -> Result<()> {
-    info!("Pressed B");
     match path.extract(&state.term) {
         Ok(term) => match term.beta_reduce() {
             Ok(post_beta) => {

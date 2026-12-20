@@ -23,7 +23,7 @@ use turing::lambda::{
         cmds::core::get_core_commands,
         logs::{LALog, LogEntry, LogWriter, start_logger},
         page::render_page_window,
-        state::{AppState, InputMode},
+        state::{AppEnv, AppState, InputMode},
         termeditor::render_term_window,
     },
 };
@@ -45,7 +45,9 @@ fn app(terminal: &mut DefaultTerminal) -> std::io::Result<()> {
     let mut state = AppState::demo();
     let log_writer = LogWriter::from(Arc::clone(&state.logs), rx);
 
-    prepare_state(&mut state);
+    let mut env = AppEnv::new();
+
+    prepare_state(&mut state, &mut env);
 
     thread::spawn(move || start_logger(&log_writer));
 
@@ -65,12 +67,14 @@ fn app(terminal: &mut DefaultTerminal) -> std::io::Result<()> {
         match crossterm::event::read() {
             Ok(event) => {
                 match event.as_key_event() {
-                    Option::Some(ke) => match state.mode.clone().handle_keypress(&ke, &mut state) {
-                        Ok(m) => state.mode = m,
-                        Err(e) => {
-                            error!("Error handling keypress: {e}");
+                    Option::Some(ke) => {
+                        match state.mode.clone().handle_keypress(&ke, &mut state, &env) {
+                            Ok(m) => state.mode = m,
+                            Err(e) => {
+                                error!("Error handling keypress: {e}");
+                            }
                         }
-                    },
+                    }
                     Option::None => {
                         // No Nothing
                     }
@@ -107,10 +111,10 @@ fn render(frame: &mut Frame, state: &AppState) -> Result<()> {
     Ok(())
 }
 
-fn prepare_state(state: &mut AppState) {
+fn prepare_state(state: &mut AppState, env: &mut AppEnv) {
     // Populate Commands
     for c in get_core_commands() {
-        if let Err(e) = state.cmds.add(c, false) {
+        if let Err(e) = env.reg.add(c, false) {
             warn!("{e}");
         }
     }

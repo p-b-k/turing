@@ -17,11 +17,10 @@ use log::{debug, info};
 use crate::lambda::{
     path::{LPath, RPath},
     term::{LAMBDA_CHAR, Term},
-    tui::state::{AppConfig, AppState, InputMode},
+    tui::state::{AppConfig, AppEnv, AppState, InputMode},
 };
 
 pub fn render_term_window(state: &AppState, frame: &mut Frame, rect: &Rect) -> Result<()> {
-    info!("render_term_window: called, mode = {:?}", state.mode);
     frame.render_widget(Clear, *rect);
     match &state.mode {
         InputMode::Term(_, sofar, index) => {
@@ -92,8 +91,6 @@ pub fn render_term_window(state: &AppState, frame: &mut Frame, rect: &Rect) -> R
             Ok(())
         }
         _ => {
-            info!("render_term_window: about to render widget");
-
             frame.render_widget(
                 Paragraph::new(format!("{} ", state.term))
                     .centered()
@@ -374,6 +371,7 @@ fn get_beta_spans<'a>(term: &Term, cfg: &AppConfig, path: &LPath) -> Result<Vec<
 
 pub fn term_handle_keypress(
     state: &mut AppState,
+    _: &AppEnv,
     key: &KeyEvent,
     orig: &String,
     sofar: &String,

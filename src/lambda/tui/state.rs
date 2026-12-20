@@ -2,10 +2,7 @@
 // Application State
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-use std::{
-    collections::HashMap,
-    sync::{Arc, Mutex},
-};
+use std::sync::{Arc, Mutex};
 
 use color_eyre::eyre::{Result, bail};
 use crossterm::event::KeyEvent;
@@ -17,7 +14,8 @@ use crate::lambda::{
     path::LPath,
     term::Term,
     tui::{
-        command::{Command, CommandReg},
+        cmdeditor::cmd_handle_keypress,
+        command::CommandReg,
         layout::{Layout, WPath},
         logs::LogEntry,
         page::Page,
@@ -49,17 +47,20 @@ impl InputMode {
         }
     }
 
-    pub fn handle_keypress(&self, key: &KeyEvent, state: &mut AppState) -> Result<InputMode> {
+    pub fn handle_keypress(
+        &self,
+        key: &KeyEvent,
+        state: &mut AppState,
+        env: &AppEnv,
+    ) -> Result<InputMode> {
         match self {
             Self::Exit => bail!(
                 "handle_keypress: Can't get here (state = {})",
                 self.to_name()
             ),
+            Self::Cmd(line, index) => cmd_handle_keypress(state, env, key, line, *index),
             Self::Term(orig, sofar, index) => {
-                // TODO: wire up to term editor
-                warn!("handle_keypress: not implemented for {}", self.to_name());
-                // Ok(state.mode.clone())
-                term_handle_keypress(state, key, orig, sofar, *index)
+                term_handle_keypress(state, env, key, orig, sofar, *index)
             }
             _ => {
                 // TODO: wire up to term editor
@@ -99,6 +100,18 @@ impl AppConfig {
     }
 }
 
+pub struct AppEnv {
+    pub reg: CommandReg,
+}
+
+impl AppEnv {
+    pub fn new() -> AppEnv {
+        AppEnv {
+            reg: CommandReg::new(),
+        }
+    }
+}
+
 pub struct AppState {
     pub cfg: AppConfig,
     pub term: Term,
@@ -109,7 +122,6 @@ pub struct AppState {
     pub logs: Arc<Mutex<Vec<LogEntry>>>,
     pub hist: Vec<Term>,
     pub dict: Dictionary,
-    pub cmds: CommandReg,
 }
 
 impl AppState {
@@ -124,7 +136,6 @@ impl AppState {
             logs: Arc::new(Mutex::new(Vec::new())),
             hist: Vec::new(),
             dict: Dictionary::new(),
-            cmds: CommandReg::new(),
         };
 
         state

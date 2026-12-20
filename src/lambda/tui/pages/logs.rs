@@ -26,7 +26,7 @@ pub fn render_logs(
     let mut table_state = TableState::default();
 
     let mut log_entries: Vec<Row> = Vec::new();
-    for x in &state.get_logs(10, |m| m.level <= level) {
+    for x in &state.get_logs(rect.height as usize, |m| m.level <= level) {
         let icon = match x.level {
             Level::Error => "\u{274c}",
             Level::Warn => "\u{26a0}\u{fe0f}",

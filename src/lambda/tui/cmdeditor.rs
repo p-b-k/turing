@@ -2,15 +2,17 @@
 // Command Line Editor
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-use color_eyre::eyre::Result;
-use log::info;
+use color_eyre::eyre::{Result, bail};
+use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+use log::debug;
 use ratatui::{Frame, layout::Rect, widgets::Paragraph};
 
-use crate::lambda::tui::state::{AppState, InputMode};
+use crate::lambda::tui::state::{AppEnv, AppState, InputMode};
 
 const START_INFO: &str = "Type':help' for help";
 
-const PROMPT: &str = " \u{1f449} ";
+// TODO: Remove leading space and use padding or smoething instead
+const PROMPT: &str = " \u{1f449}";
 
 fn get_command_line_content(sofar: &String, idx: usize) -> String {
     let body = if idx >= sofar.len() {
@@ -23,7 +25,6 @@ fn get_command_line_content(sofar: &String, idx: usize) -> String {
 }
 
 pub fn render_cmdstat_box(state: &AppState, frame: &mut Frame, rect: &Rect) -> Result<()> {
-    info!("render_cmdstat_box: calling");
     match &state.mode {
         InputMode::Cmd(sofar, idx) => {
             let cmd_line = get_command_line_content(sofar, *idx);
@@ -42,4 +43,121 @@ pub fn render_cmdstat_box(state: &AppState, frame: &mut Frame, rect: &Rect) -> R
             Ok(())
         }
     }
+}
+
+pub fn cmd_handle_keypress(
+    state: &mut AppState,
+    env: &AppEnv,
+    key: &KeyEvent,
+    sofar: &String,
+    index: usize,
+) -> Result<InputMode> {
+    match (key.code, key.modifiers) {
+        (KeyCode::Enter, KeyModifiers::NONE) => {
+            execute_command(state, env, sofar)?;
+            Ok(InputMode::Page)
+        }
+        (KeyCode::Esc, KeyModifiers::NONE) => Ok(InputMode::Page),
+        (KeyCode::Backspace, KeyModifiers::NONE) => {
+            if index > 0 {
+                delete_from(sofar, index - 1)
+            } else {
+                Ok(state.mode.clone())
+            }
+        }
+        (KeyCode::Delete, KeyModifiers::NONE) => {
+            if index < sofar.chars().count() {
+                delete_from(sofar, index)
+            } else {
+                Ok(InputMode::Cmd(sofar.clone(), index))
+            }
+        }
+        (KeyCode::Char(c), KeyModifiers::NONE) => {
+            if !c.is_control() {
+                debug!("Pressed {c}");
+                insert_at(sofar, c, index)
+            } else {
+                // Do Nothing
+                Ok(state.mode.clone())
+            }
+        }
+        _ => {
+            // Do Nothing
+            Ok(state.mode.clone())
+        }
+    }
+}
+
+fn execute_command(state: &mut AppState, env: &AppEnv, line: &str) -> Result<()> {
+    let (cmd_id, remainder) = split_cmd_line(line);
+
+    let cmd = env.reg.lookup(&cmd_id);
+    match &cmd {
+        Option::None => {
+            bail!("Command [{cmd_id}] not defined")
+        }
+        Option::Some(cmd) => (cmd.func)(&remainder, state),
+    }
+}
+
+fn split_cmd_line(line: &str) -> (String, String) {
+    let mut cmd = String::new();
+    let mut index = 0;
+    let mut pre_cmd = true;
+
+    for x in line.chars() {
+        if pre_cmd {
+            if !x.is_whitespace() {
+                pre_cmd = false;
+                cmd.push(x);
+            }
+        } else {
+            if x.is_whitespace() {
+                break;
+            } else {
+                cmd.push(x);
+            }
+        }
+
+        index = index + 1;
+    }
+
+    (cmd, line[index..].to_string().trim().to_string())
+}
+
+fn insert_at(source: &String, newchar: char, index: usize) -> Result<InputMode> {
+    if index < source.chars().count() {
+        let mut out = String::new();
+
+        for (char_index, ch) in source.chars().enumerate() {
+            if char_index == index {
+                out.push(newchar);
+            }
+
+            out.push(ch);
+        }
+
+        Ok(InputMode::Cmd(out, index + 1))
+    } else {
+        let mut out = source.clone();
+        out.push(newchar);
+        Ok(InputMode::Cmd(out, index + 1))
+    }
+}
+
+fn delete_from(source: &String, index: usize) -> Result<InputMode> {
+    let mut out = String::new();
+
+    for (char_index, ch) in source.chars().enumerate() {
+        if char_index != index {
+            out.push(ch);
+        }
+    }
+
+    let new_index = if index < out.chars().count() {
+        index
+    } else {
+        out.chars().count()
+    };
+    Ok(InputMode::Cmd(out, new_index))
 }
