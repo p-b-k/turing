@@ -13,7 +13,7 @@ use ratatui::{
     widgets::{Block, BorderType, Borders},
 };
 
-use crate::lambda::tui::{page::Page, state::AppState};
+use crate::lambda::tui::{page::Page, state::{AppState, InputMode}};
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Direction {
@@ -70,7 +70,7 @@ impl Layout {
             // Render the specified page
             Self::Window(page, roff, coff) => {
                 let path = rpath.reverse();
-                let outline_color = if &path == wpath {Color::LightGreen} else {Color::Blue};
+                let outline_color = if &path == wpath && state.mode == InputMode::Page {state.cfg.menu_hl} else {state.cfg.main_fg};
                 let page_name = page.to_name();
                 let block = get_block(state, page)
                     .bg(state.cfg.main_bg)
