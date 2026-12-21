@@ -69,7 +69,8 @@ impl Layout {
         match self {
             // Render the specified page
             Self::Window(page, roff, coff) => {
-                let outline_color = Color::LightGreen;
+                let path = rpath.reverse();
+                let outline_color = if &path == wpath {Color::LightGreen} else {Color::Blue};
                 let page_name = page.to_name();
                 let block = get_block(state, page)
                     .bg(state.cfg.main_bg)

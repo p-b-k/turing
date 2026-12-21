@@ -146,13 +146,14 @@ impl AppState {
         let mut state = AppState::new();
 
         state.term = Term::parse(DEMO_EXPR).unwrap().as_ref().clone();
-        state.mode = InputMode::Cmd("".to_string(), 0);
+        // state.mode = InputMode::Cmd("".to_string(), 0);
         state.layout = Layout::Split(
             Direction::North,
             10,
             Box::new(Layout::Window(Page::Logs(Level::Debug, Option::None), 0, 0)),
             Box::new(Layout::Window(Page::Term, 0, 0)),
         );
+        state.lfocus = WPath::Side(Box::new(WPath::End));
 
         state
     }
