@@ -47,8 +47,7 @@ impl Page {
             Self::Logs(level, filter) => render_logs(state, frame, &rect, block, *level, filter),
             _ => {
                 // TODO: Implement
-                warn!("Page rendering not implemented: {self:?}");
-                let graph = Paragraph::new("").block(block);
+                let graph = Paragraph::new(format!("Page rendering not implemented: {self:?}")).block(block);
                 frame.render_widget(graph, rect);
                 Ok(())
             }
