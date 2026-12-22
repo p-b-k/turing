@@ -2,18 +2,21 @@
 // Layout logic
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-use color_eyre::eyre::Result;
+use color_eyre::eyre::{Result, bail};
 
 use ratatui::{
     Frame,
     layout::{Constraint, Direction as RatDir, Layout as RatLayout, Rect},
     prelude::Stylize,
-    style::{Color, Style},
+    style::Style,
     text::Line,
     widgets::{Block, BorderType, Borders},
 };
 
-use crate::lambda::tui::{page::Page, state::{AppState, InputMode}};
+use crate::lambda::tui::{
+    page::Page,
+    state::{AppState, InputMode},
+};
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Direction {
@@ -24,10 +27,35 @@ pub enum Direction {
 }
 
 #[derive(Clone, Debug, PartialEq)]
+pub enum Layout {
+    Split(Direction, usize, Box<Layout>, Box<Layout>),
+    Window(Page, usize, usize),
+}
+
+#[derive(Clone, Debug, PartialEq)]
 pub enum WPath {
     End,
     Main(Box<WPath>),
     Side(Box<WPath>),
+}
+
+impl WPath {
+    pub fn extract(&self, layout: &Layout) -> Result<Layout> {
+        // eprintln!("extract: self = {self}, term = {term}");
+        match self {
+            Self::End => match layout {
+                _ => Ok(layout.clone()),
+            },
+            Self::Main(next) => match layout {
+                Layout::Split(_, _, main, _) => next.as_ref().extract(main),
+                _ => bail!("extract of Main failed, expected Split, found {layout:?}"),
+            },
+            Self::Side(next) => match layout {
+                Layout::Split(_, _, _, side) => next.as_ref().extract(side),
+                _ => bail!("extract of Side failed, expected Split, found {layout:?}"),
+            },
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -51,12 +79,6 @@ impl RWPath {
     }
 }
 
-#[derive(Clone, Debug, PartialEq)]
-pub enum Layout {
-    Split(Direction, usize, Box<Layout>, Box<Layout>),
-    Window(Page, usize, usize),
-}
-
 impl Layout {
     pub fn render(
         &self,
@@ -70,7 +92,11 @@ impl Layout {
             // Render the specified page
             Self::Window(page, roff, coff) => {
                 let path = rpath.reverse();
-                let outline_color = if &path == wpath && state.mode == InputMode::Page {state.cfg.menu_hl} else {state.cfg.main_fg};
+                let outline_color = if &path == wpath && state.mode == InputMode::Page {
+                    state.cfg.menu_hl
+                } else {
+                    state.cfg.main_fg
+                };
                 let page_name = page.to_name();
                 let block = get_block(state, page)
                     .bg(state.cfg.main_bg)
@@ -93,6 +119,23 @@ impl Layout {
                 main,
                 side,
             ),
+        }
+    }
+
+    pub fn replace_at(&self, path: &WPath, layout: Layout) -> Result<Layout> {
+        //
+        let mut next = path.clone();
+
+        match next {
+            WPath::Side(n) => {
+                //
+                next = n.as_ref();
+            }
+            WPath::Main(n) => {
+                //
+                next = n.as_ref();
+            }
+            WPath::End => Ok(layout),
         }
     }
 }

@@ -12,7 +12,7 @@ use ratatui::{
     widgets::{Block, BorderType, Borders, Clear, Padding, Paragraph},
 };
 
-use log::{debug, info};
+use log::debug;
 
 use crate::lambda::{
     path::{LPath, RPath},

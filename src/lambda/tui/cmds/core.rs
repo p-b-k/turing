@@ -2,11 +2,15 @@
 // Layout logic
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
+use color_eyre::eyre::bail;
+
 use crate::lambda::{
     term::Term,
     tui::{
-    command::Command,
-    state::{AppState, InputMode}},
+        command::Command,
+        layout::{Direction, Layout},
+        state::{AppState, InputMode},
+    },
 };
 
 use log::info;
@@ -21,7 +25,7 @@ pub fn get_core_commands() -> Vec<Command> {
                 state.mode = InputMode::Exit;
                 Ok(())
             }),
-            apt: Box::new(|_| true),
+            apt: Box::new(|_| Ok(true)),
         },
         Command {
             id: "set-term".to_string(),
@@ -31,7 +35,30 @@ pub fn get_core_commands() -> Vec<Command> {
                 state.update(term.as_ref())?;
                 Ok(())
             }),
-            apt: Box::new(|_| true),
+            apt: Box::new(|_| Ok(true)),
+        },
+        Command {
+            id: "split".to_string(),
+            desc: "Split the currently active window".to_string(),
+            func: Box::new(|_, state: &mut AppState| {
+                let current_page = &state.lfocus.extract(&state.layout)?.clone();
+                let new_split = Layout::Split(
+                    Direction::South,
+                    10,
+                    Box::new(current_page.clone()),
+                    Box::new(current_page.clone()),
+                );
+                state.layout.update_at(&state.lfocus, new_split)?;
+
+                Ok(())
+            }),
+            apt: Box::new(
+                |state: &AppState| match state.lfocus.extract(&state.layout) {
+                    Ok(Layout::Window(_, _, _)) => Ok(true),
+                    Ok(Layout::Split(_, _, _, _)) => Ok(false),
+                    Err(e) => bail!("{e}"),
+                },
+            ),
         },
         // Command {
         //     id: "cmd-mode".to_string(),

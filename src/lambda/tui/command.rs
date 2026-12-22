@@ -3,14 +3,14 @@
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 use color_eyre::eyre::{Result, bail};
-use log::warn;
+use log::{error, warn};
 
 use std::collections::HashMap;
 
 use crate::lambda::tui::state::AppState;
 
 type CommandFn = Box<dyn Fn(&String, &mut AppState) -> Result<()>>;
-type ApplicableFn = Box<dyn Fn(&mut AppState) -> bool>;
+type ApplicableFn = Box<dyn Fn(&AppState) -> Result<bool>>;
 
 pub struct Command {
     pub id: String,
@@ -22,6 +22,16 @@ pub struct Command {
 impl Command {
     pub fn execute(&self, state: &mut AppState, line: &str) -> Result<()> {
         (self.func)(&line.to_string(), state)
+    }
+
+    pub fn applicable(&self, state: &AppState) -> bool {
+        match (self.apt)(state) {
+            Ok(b) => b,
+            Err(e) => {
+                error!("Unable to determine applicability of {}", self.id);
+                false
+            }
+        }
     }
 }
 

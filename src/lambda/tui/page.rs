@@ -4,7 +4,7 @@
 
 use color_eyre::eyre::Result;
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
-use log::{Level, warn};
+use log::Level;
 use ratatui::{
     Frame,
     layout::Rect,
@@ -46,8 +46,8 @@ impl Page {
         match self {
             Self::Logs(level, filter) => render_logs(state, frame, &rect, block, *level, filter),
             _ => {
-                // TODO: Implement
-                let graph = Paragraph::new(format!("Page rendering not implemented: {self:?}")).block(block);
+                let graph = Paragraph::new(format!("Page rendering not implemented: {self:?}"))
+                    .block(block);
                 frame.render_widget(graph, rect);
                 Ok(())
             }
