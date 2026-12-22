@@ -4,6 +4,8 @@
 
 use color_eyre::eyre::{Result, bail};
 
+use std::fmt::{Display, Formatter, Result as FmtResult};
+
 use ratatui::{
     Frame,
     layout::{Constraint, Direction as RatDir, Layout as RatLayout, Rect},
@@ -17,6 +19,8 @@ use crate::lambda::tui::{
     page::Page,
     state::{AppState, InputMode},
 };
+
+use log::info;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Direction {
@@ -123,23 +127,50 @@ impl Layout {
     }
 
     pub fn replace_at(&self, path: &WPath, rpath : &RWPath, layout: &Layout) -> Result<Layout> {
-        //
+        info!("Layout::replace_at: calling at {rpath:?}");
         let lpath = rpath.reverse();
 
         if lpath == *path {
             Ok(layout.clone())
         } else {
             match self {
-                Layout::Window(_, _, _) => Ok(layout.clone()),
-                Layout::Split(d, a, m, s) => Ok(Layout::Split(
-                                                d.clone(),
-                                                a.clone(),
-                                                Box::new(m.as_ref().replace_at(path, &RWPath::Main(Box::new(rpath.clone())), layout)?),
-                                                Box::new(s.as_ref().replace_at(path, &RWPath::Side(Box::new(rpath.clone())), layout)?)))
+                Layout::Window(page, _, _) => {
+                    info!("replace_at: Window {page:?}");
+                    Ok(layout.clone())
+                }
+                Layout::Split(d, a, m, s) => {
+                    info!("replace_at: Split {m:?}, {s:?}");
+                    Ok(Layout::Split(
+                        d.clone(),
+                        a.clone(),
+                        Box::new(m.as_ref().replace_at(path, &RWPath::Main(Box::new(rpath.clone())), layout)?),
+                        Box::new(s.as_ref().replace_at(path, &RWPath::Side(Box::new(rpath.clone())), layout)?)))
+                }
             }
         }
     }
+
+    pub fn accumulate_string (&self) -> String {
+        match self {
+            Layout::Window(page, _, _) => format!("{page:?}"),
+            Layout::Split(Direction::North, _, main, side ) => format!("[{} < {}]", main.accumulate_string(), side.accumulate_string()),
+            Layout::Split(Direction::South, _, main, side ) => format!("[{} > {}]", main.accumulate_string(), side.accumulate_string()),
+            Layout::Split(Direction::East, _, main, side ) => format!("({} < {})", main.accumulate_string(), side.accumulate_string()),
+            Layout::Split(Direction::West, _, main, side ) => format!("({} > {})", main.accumulate_string(), side.accumulate_string()),
+        }
+    }
 }
+
+impl Display for Layout {
+    fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
+        let mut rep = String::new();
+
+        let output = self.accumulate_string();
+
+        write!(f, "{output}")
+    }
+}
+
 
 fn render_split(
     state: &AppState,

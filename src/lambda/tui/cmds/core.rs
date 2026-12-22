@@ -48,7 +48,11 @@ pub fn get_core_commands() -> Vec<Command> {
                     Box::new(current_page.clone()),
                     Box::new(current_page.clone()),
                 );
-                state.layout.replace_at(&state.lfocus, &RWPath::Start, &new_split)?;
+                let new_layout =  state.layout.replace_at(&state.lfocus, &RWPath::Start, &new_split)?;
+                info!("split: setting layout");
+                info!("from  {}", state.layout);
+                info!("to {}", new_layout);
+                // state.layout = new_layout
 
                 Ok(())
             }),
