@@ -8,7 +8,7 @@ use crate::lambda::{
     term::Term,
     tui::{
         command::Command,
-        layout::{Direction, Layout},
+        layout::{Direction, Layout, RWPath},
         state::{AppState, InputMode},
     },
 };
@@ -48,7 +48,7 @@ pub fn get_core_commands() -> Vec<Command> {
                     Box::new(current_page.clone()),
                     Box::new(current_page.clone()),
                 );
-                state.layout.update_at(&state.lfocus, new_split)?;
+                state.layout.replace_at(&state.lfocus, &RWPath::Start, &new_split)?;
 
                 Ok(())
             }),

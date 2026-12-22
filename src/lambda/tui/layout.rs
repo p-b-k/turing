@@ -122,20 +122,21 @@ impl Layout {
         }
     }
 
-    pub fn replace_at(&self, path: &WPath, layout: Layout) -> Result<Layout> {
+    pub fn replace_at(&self, path: &WPath, rpath : &RWPath, layout: &Layout) -> Result<Layout> {
         //
-        let mut next = path.clone();
+        let lpath = rpath.reverse();
 
-        match next {
-            WPath::Side(n) => {
-                //
-                next = n.as_ref();
+        if lpath == *path {
+            Ok(layout.clone())
+        } else {
+            match self {
+                Layout::Window(_, _, _) => Ok(layout.clone()),
+                Layout::Split(d, a, m, s) => Ok(Layout::Split(
+                                                d.clone(),
+                                                a.clone(),
+                                                Box::new(m.as_ref().replace_at(path, &RWPath::Main(Box::new(rpath.clone())), layout)?),
+                                                Box::new(s.as_ref().replace_at(path, &RWPath::Side(Box::new(rpath.clone())), layout)?)))
             }
-            WPath::Main(n) => {
-                //
-                next = n.as_ref();
-            }
-            WPath::End => Ok(layout),
         }
     }
 }
