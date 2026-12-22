@@ -43,16 +43,16 @@ pub fn get_core_commands() -> Vec<Command> {
             func: Box::new(|_, state: &mut AppState| {
                 let current_page = &state.lfocus.extract(&state.layout)?.clone();
                 let new_split = Layout::Split(
-                    Direction::South,
+                    Direction::West,
                     10,
                     Box::new(current_page.clone()),
                     Box::new(current_page.clone()),
                 );
-                let new_layout =  state.layout.replace_at(&state.lfocus, &RWPath::Start, &new_split)?;
-                info!("split: setting layout");
-                info!("from  {}", state.layout);
-                info!("to {}", new_layout);
-                // state.layout = new_layout;
+                let new_layout =
+                    state
+                        .layout
+                        .replace_at(&state.lfocus, &RWPath::Start, &new_split)?;
+                state.layout = new_layout;
 
                 Ok(())
             }),

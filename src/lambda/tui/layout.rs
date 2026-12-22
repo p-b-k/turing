@@ -45,7 +45,6 @@ pub enum WPath {
 
 impl WPath {
     pub fn extract(&self, layout: &Layout) -> Result<Layout> {
-        // eprintln!("extract: self = {self}, term = {term}");
         match self {
             Self::End => match layout {
                 _ => Ok(layout.clone()),
@@ -126,7 +125,7 @@ impl Layout {
         }
     }
 
-    pub fn replace_at(&self, path: &WPath, rpath : &RWPath, layout: &Layout) -> Result<Layout> {
+    pub fn replace_at(&self, path: &WPath, rpath: &RWPath, layout: &Layout) -> Result<Layout> {
         info!("Layout::replace_at: calling at {rpath:?}");
         let lpath = rpath.reverse();
 
@@ -143,34 +142,56 @@ impl Layout {
                     Ok(Layout::Split(
                         d.clone(),
                         a.clone(),
-                        Box::new(m.as_ref().replace_at(path, &RWPath::Main(Box::new(rpath.clone())), layout)?),
-                        Box::new(s.as_ref().replace_at(path, &RWPath::Side(Box::new(rpath.clone())), layout)?)))
+                        Box::new(m.as_ref().replace_at(
+                            path,
+                            &RWPath::Main(Box::new(rpath.clone())),
+                            layout,
+                        )?),
+                        Box::new(s.as_ref().replace_at(
+                            path,
+                            &RWPath::Side(Box::new(rpath.clone())),
+                            layout,
+                        )?),
+                    ))
                 }
             }
         }
     }
 
-    pub fn accumulate_string (&self) -> String {
+    pub fn accumulate_string(&self) -> String {
         match self {
             Layout::Window(page, _, _) => format!("{page:?}"),
-            Layout::Split(Direction::North, _, main, side ) => format!("[{} < {}]", main.accumulate_string(), side.accumulate_string()),
-            Layout::Split(Direction::South, _, main, side ) => format!("[{} > {}]", main.accumulate_string(), side.accumulate_string()),
-            Layout::Split(Direction::East, _, main, side ) => format!("({} < {})", main.accumulate_string(), side.accumulate_string()),
-            Layout::Split(Direction::West, _, main, side ) => format!("({} > {})", main.accumulate_string(), side.accumulate_string()),
+            Layout::Split(Direction::North, _, main, side) => format!(
+                "[{} < {}]",
+                main.accumulate_string(),
+                side.accumulate_string()
+            ),
+            Layout::Split(Direction::South, _, main, side) => format!(
+                "[{} > {}]",
+                main.accumulate_string(),
+                side.accumulate_string()
+            ),
+            Layout::Split(Direction::East, _, main, side) => format!(
+                "({} < {})",
+                main.accumulate_string(),
+                side.accumulate_string()
+            ),
+            Layout::Split(Direction::West, _, main, side) => format!(
+                "({} > {})",
+                main.accumulate_string(),
+                side.accumulate_string()
+            ),
         }
     }
 }
 
 impl Display for Layout {
     fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
-        let mut rep = String::new();
-
         let output = self.accumulate_string();
 
         write!(f, "{output}")
     }
 }
-
 
 fn render_split(
     state: &AppState,
@@ -193,19 +214,19 @@ fn render_split(
         }
         Direction::South => RatLayout::default()
             .direction(RatDir::Vertical)
-            .constraints([Constraint::Length(size as u16), Constraint::Fill(1)])
-            .areas(frame.area()),
+            .constraints([Constraint::Fill(1), Constraint::Length(size as u16)])
+            .areas(rect),
         Direction::West => {
             let [side, main] = RatLayout::default()
                 .direction(RatDir::Horizontal)
                 .constraints([Constraint::Length(size as u16), Constraint::Fill(1)])
-                .areas(frame.area());
+                .areas(rect);
             [main, side]
         }
         Direction::East => RatLayout::default()
             .direction(RatDir::Horizontal)
-            .constraints([Constraint::Length(size as u16), Constraint::Fill(1)])
-            .areas(frame.area()),
+            .constraints([Constraint::Fill(1), Constraint::Length(size as u16)])
+            .areas(rect),
     };
 
     main.render(

@@ -28,7 +28,7 @@ impl Command {
         match (self.apt)(state) {
             Ok(b) => b,
             Err(e) => {
-                error!("Unable to determine applicability of {}", self.id);
+                error!("Unable to determine applicability of {}: {e}", self.id);
                 false
             }
         }
