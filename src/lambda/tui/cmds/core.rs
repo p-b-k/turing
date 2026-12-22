@@ -52,7 +52,7 @@ pub fn get_core_commands() -> Vec<Command> {
                 info!("split: setting layout");
                 info!("from  {}", state.layout);
                 info!("to {}", new_layout);
-                // state.layout = new_layout
+                // state.layout = new_layout;
 
                 Ok(())
             }),

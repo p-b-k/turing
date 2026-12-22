@@ -135,8 +135,8 @@ impl Layout {
         } else {
             match self {
                 Layout::Window(page, _, _) => {
-                    info!("replace_at: Window {page:?}");
-                    Ok(layout.clone())
+                    info!("replace_at: Path = {lpath:?}, Window {page:?}");
+                    Ok(self.clone())
                 }
                 Layout::Split(d, a, m, s) => {
                     info!("replace_at: Split {m:?}, {s:?}");
