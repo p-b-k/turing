@@ -2,13 +2,14 @@
 // Layout logic
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-use color_eyre::eyre::bail;
+use color_eyre::eyre::{Result, bail};
 
 use crate::lambda::{
     term::Term,
     tui::{
         command::Command,
         layout::{Direction, Layout, RWPath},
+        page::Page,
         state::{AppState, InputMode},
     },
 };
@@ -40,24 +41,9 @@ pub fn get_core_commands() -> Vec<Command> {
         Command {
             id: "split".to_string(),
             desc: "Split the currently active window".to_string(),
-            func: Box::new(|_, state: &mut AppState| {
-                // Split Window
-                let current_page = &state.selected_window()?;
-                let new_split = Layout::Split(
-                    Direction::West,
-                    10,
-                    Box::new(current_page.clone()),
-                    Box::new(current_page.clone()),
-                );
-                let new_layout =
-                    state
-                        .layout
-                        .replace_at(&state.lfocus, &RWPath::Start, &new_split)?;
-                state.layout = new_layout;
-
-                // Adjust Focus
-                state.lfocus = RWPath::Main(Box::new(state.lfocus.clone()));
-
+            func: Box::new(|line, state: &mut AppState| {
+                let page = parse_split(state, line)?;
+                exec_split(state, &page)?;
                 Ok(())
             }),
 
@@ -69,13 +55,31 @@ pub fn get_core_commands() -> Vec<Command> {
                 },
             ),
         },
-        // Command {
-        //     id: "cmd-mode".to_string(),
-        //     desc: "Put the application input mode to the command enter bar".to_string(),
-        //     func: Box::new(|_, state: &mut AppState| {
-        //         state.mode = InputMode::Cmd("".to_string(), 0);
-        //         Ok(())
-        //     }),
-        // },
     ]
+}
+
+fn parse_split (state : &AppState, line : &String) -> Result<Page> {
+    Ok(Page::Term)
+    // bail!("parse_split: not implemented")
+}
+
+fn exec_split (state : &mut AppState, page : &Page) -> Result<()> {
+                // Split Window
+                let current_page = &state.selected_window()?;
+                let new_split = Layout::Split(
+                    Direction::West,
+                    10,
+                    Box::new(current_page.clone()),
+                    Box::new(Layout::Window(page.clone(), 0, 0)),
+                );
+                let new_layout =
+                    state
+                        .layout
+                        .replace_at(&state.lfocus, &RWPath::Start, &new_split)?;
+                state.layout = new_layout;
+
+                // Adjust Focus
+                state.lfocus = RWPath::Main(Box::new(state.lfocus.clone()));
+
+                Ok(())
 }
