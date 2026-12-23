@@ -67,7 +67,6 @@ impl Page {
 pub fn page_handle_keypress(state: &mut AppState, _: &AppEnv, key: &KeyEvent) -> Result {
     match (key.code, key.modifiers) {
         (KeyCode::Char(':'), KeyModifiers::NONE) => {
-            info!("Pressed ':' key");
             state.mode = InputMode::Cmd("".to_string(), 0);
         }
         (KeyCode::Char('t'), KeyModifiers::NONE) => {

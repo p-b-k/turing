@@ -4,7 +4,7 @@
 
 use color_eyre::eyre::{Result, bail};
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
-use log::info;
+use log::{info, trace};
 use ratatui::{Frame, layout::Rect, widgets::Paragraph};
 
 use crate::lambda::tui::{
@@ -79,6 +79,11 @@ pub fn cmd_handle_keypress(
                 state.mode = insert_at(sofar, c, index)?;
             }
         }
+        (KeyCode::Char(c), KeyModifiers::SHIFT) => {
+            if !c.is_control() {
+                state.mode = insert_at(sofar, c, index)?;
+            }
+        }
         _ => {
             // Do Nothing
         }
@@ -90,7 +95,7 @@ pub fn cmd_handle_keypress(
 fn execute_command(state: &mut AppState, env: &AppEnv, line: &str) -> Result<()> {
     let (cmd_id, remainder) = split_cmd_line(line);
 
-    info!("execute_command, cmd_id = {cmd_id}");
+    trace!("execute_command, cmd_id = {cmd_id}");
 
     let cmd = env.reg.lookup(&cmd_id);
     match &cmd {
@@ -99,7 +104,7 @@ fn execute_command(state: &mut AppState, env: &AppEnv, line: &str) -> Result<()>
             bail!("Command [{cmd_id}] not defined")
         }
         Option::Some(cmd) => {
-            info!("execute_command, {cmd_id} found");
+            trace!("execute_command, {cmd_id} found");
             (cmd.func)(&remainder, state)
         }
     }
