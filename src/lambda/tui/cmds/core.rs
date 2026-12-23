@@ -55,10 +55,26 @@ pub fn get_core_commands() -> Vec<Command> {
                 },
             ),
         },
+        Command {
+            id: "close".to_string(),
+            desc: "Close the currently focused window".to_string(),
+            func: Box::new(|_, state: &mut AppState| {
+                exec_close(state)?;
+                Ok(())
+            }),
+
+            apt: Box::new(
+                |state: &AppState| match &state.selected_window() {
+                    Ok(Layout::Window(_, _, _)) => Ok(true),
+                    Ok(Layout::Split(_, _, _, _)) => Ok(false),
+                    Err(e) => bail!("{e}"),
+                },
+            ),
+        },
     ]
 }
 
-fn parse_split (state : &AppState, line : &String) -> Result<Page> {
+fn parse_split (_state : &AppState, _line : &String) -> Result<Page> {
     Ok(Page::Term)
     // bail!("parse_split: not implemented")
 }
@@ -80,6 +96,36 @@ fn exec_split (state : &mut AppState, page : &Page) -> Result<()> {
 
                 // Adjust Focus
                 state.lfocus = RWPath::Main(Box::new(state.lfocus.clone()));
+
+                Ok(())
+}
+
+fn exec_close(state : &mut AppState) -> Result<()> {
+                info!("exec_close: before, layout = {}", state.layout);
+                info!("exec_close: before, lfocus = {:?}", state.lfocus);
+
+                let (new_path, new_page) = match &state.lfocus {
+                    RWPath::Start => bail!("Unable to close top level window"),
+                    RWPath::Side(next) => (
+                        next.as_ref(),
+                        state.lfocus.reverse().extract(&state.layout)?.clone(),
+                    ),
+                    RWPath::Main(next) => (
+                        next.as_ref(),
+                        state.lfocus.reverse().extract(&state.layout)?.clone(),
+                    ),
+                };
+
+                info!("exec_close: new_path = {new_path:?}");
+                info!("exec_close: new_page = {new_page:?}");
+
+                let new_layout = state.layout.replace_at(&new_path, &RWPath::Start, &new_page)?;
+                state.layout = new_layout;
+
+                // Adjust Focus
+                state.lfocus = new_path.clone();
+                info!("exec_close: after, layout = {}", state.layout);
+                info!("exec_close: after, lfocus = {:?}", state.lfocus);
 
                 Ok(())
 }

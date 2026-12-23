@@ -42,6 +42,7 @@ fn app(terminal: &mut DefaultTerminal) -> std::io::Result<()> {
     let _ = log::set_boxed_logger(Box::new(LALog::new(tx)));
     log::set_max_level(LevelFilter::Trace);
 
+    // let mut state = AppState::demo();
     let mut state = AppState::demo();
     let log_writer = LogWriter::from(Arc::clone(&state.logs), rx);
 
