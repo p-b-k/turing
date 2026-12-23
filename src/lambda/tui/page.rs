@@ -83,7 +83,7 @@ pub fn page_handle_keypress(state: &mut AppState, _: &AppEnv, key: &KeyEvent) ->
     Ok(())
 }
 
-pub fn parse_page_def(_: &AppState, tokens: Vec<&str>) -> Result<(Page, usize)> {
+pub fn parse_page_def(_: &AppState, tokens: &Vec<&str>) -> Result<(Page, usize)> {
     match tokens[0].to_lowercase().as_str() {
         "help" => Ok((Page::Help, 1)),
         "logs" => Ok((Page::Logs(Level::Warn, Option::None), 1)),

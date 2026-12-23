@@ -16,11 +16,11 @@ use log::info;
 pub fn get_window_commands() -> Vec<Command> {
     vec![
         Command {
-            id: "split".to_string(),
-            desc: "Split the currently active window".to_string(),
+            id: "open".to_string(),
+            desc: "Open a new window by splitting the current window".to_string(),
             func: Box::new(|line, state: &mut AppState| {
-                let page = parse_split(state, line)?;
-                exec_split(state, page)?;
+                let page = parse_open(state, line)?;
+                exec_open(state, page)?;
                 Ok(())
             }),
 
@@ -53,31 +53,31 @@ struct SplitParam {
     dir: Direction,
 }
 
-fn parse_split(state: &AppState, line: &String) -> Result<SplitParam> {
+fn parse_open(state: &AppState, line: &String) -> Result<SplitParam> {
     let tokens: Vec<&str> = line.split(" ").collect();
 
-    if tokens.len() < 2 {
+    if &tokens.len() < &2 {
         bail!("split: not enough parameters ({})", tokens.len());
     }
 
+    let (page, count) = parse_page_def(state, &tokens)?;
+
     // Get Direction
-    let dir = match tokens[0].to_lowercase().as_str() {
+    let dir = match tokens[count].to_lowercase().as_str() {
         "north" => Direction::North,
         "south" => Direction::South,
         "east" => Direction::East,
         "west" => Direction::West,
-        _ => bail!("Unable to parse dirction from '{}'", tokens[0]),
+        _ => bail!("Unable to parse dirction from '{}'", tokens[count]),
     };
 
-    let (page, count) = parse_page_def(state, tokens[1..].to_vec())?;
-
-    let size_str = tokens[1 + count];
+    let size_str = tokens[count + 1];
     let size = size_str.to_string().parse::<usize>()?;
 
     Ok(SplitParam { page, size, dir })
 }
 
-fn exec_split(state: &mut AppState, param: SplitParam) -> Result<()> {
+fn exec_open(state: &mut AppState, param: SplitParam) -> Result<()> {
     // Split Window
     let current_page = &state.selected_window()?;
     let new_split = Layout::Split(
