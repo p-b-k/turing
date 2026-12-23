@@ -41,7 +41,8 @@ pub fn get_core_commands() -> Vec<Command> {
             id: "split".to_string(),
             desc: "Split the currently active window".to_string(),
             func: Box::new(|_, state: &mut AppState| {
-                let current_page = &state.lfocus.extract(&state.layout)?.clone();
+                // Split Window
+                let current_page = &state.selected_window()?;
                 let new_split = Layout::Split(
                     Direction::West,
                     10,
@@ -54,10 +55,14 @@ pub fn get_core_commands() -> Vec<Command> {
                         .replace_at(&state.lfocus, &RWPath::Start, &new_split)?;
                 state.layout = new_layout;
 
+                // Adjust Focus
+                state.lfocus = RWPath::Main(Box::new(state.lfocus.clone()));
+
                 Ok(())
             }),
+
             apt: Box::new(
-                |state: &AppState| match state.lfocus.extract(&state.layout) {
+                |state: &AppState| match &state.selected_window() {
                     Ok(Layout::Window(_, _, _)) => Ok(true),
                     Ok(Layout::Split(_, _, _, _)) => Ok(false),
                     Err(e) => bail!("{e}"),

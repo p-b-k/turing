@@ -88,14 +88,13 @@ impl Layout {
         state: &AppState,
         frame: &mut Frame,
         rect: Rect,
-        wpath: &WPath,
+        wpath: &RWPath,
         rpath: RWPath,
     ) -> Result<()> {
         match self {
             // Render the specified page
             Self::Window(page, roff, coff) => {
-                let path = rpath.reverse();
-                let outline_color = if &path == wpath && state.mode == InputMode::Page {
+                let outline_color = if &rpath == wpath && state.mode == InputMode::Page {
                     state.cfg.menu_hl
                 } else {
                     state.cfg.main_fg
@@ -125,16 +124,13 @@ impl Layout {
         }
     }
 
-    pub fn replace_at(&self, path: &WPath, rpath: &RWPath, layout: &Layout) -> Result<Layout> {
-        info!("Layout::replace_at: calling at {rpath:?}");
-        let lpath = rpath.reverse();
-
-        if lpath == *path {
+    pub fn replace_at(&self, path: &RWPath, rpath: &RWPath, layout: &Layout) -> Result<Layout> {
+        if rpath == path {
             Ok(layout.clone())
         } else {
             match self {
                 Layout::Window(page, _, _) => {
-                    info!("replace_at: Path = {lpath:?}, Window {page:?}");
+                    info!("replace_at: Path = {rpath:?}, Window {page:?}");
                     Ok(self.clone())
                 }
                 Layout::Split(d, a, m, s) => {
@@ -197,7 +193,7 @@ fn render_split(
     state: &AppState,
     frame: &mut Frame,
     rect: Rect,
-    wpath: &WPath,
+    wpath: &RWPath,
     rpath: RWPath,
     dir: Direction,
     size: usize,

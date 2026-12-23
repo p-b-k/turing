@@ -16,7 +16,7 @@ use crate::lambda::{
     tui::{
         cmdeditor::cmd_handle_keypress,
         command::CommandReg,
-        layout::{Direction, Layout, WPath},
+        layout::{Direction, Layout,  RWPath},
         logs::LogEntry,
         page::{Page, page_handle_keypress},
         termeditor::term_handle_keypress,
@@ -118,7 +118,7 @@ pub struct AppState {
     pub term: Term,
     pub tfocus: LPath,
     pub layout: Layout,
-    pub lfocus: WPath,
+    pub lfocus: RWPath,
     pub mode: InputMode,
     pub logs: Arc<Mutex<Vec<LogEntry>>>,
     pub hist: Vec<Term>,
@@ -132,7 +132,7 @@ impl AppState {
             term: Term::parse("x").unwrap().as_ref().clone(),
             tfocus: LPath::End,
             layout: Layout::Window(Page::Help, 0, 0),
-            lfocus: WPath::End,
+            lfocus: RWPath::Start,
             mode: InputMode::Page,
             logs: Arc::new(Mutex::new(Vec::new())),
             hist: Vec::new(),
@@ -153,7 +153,7 @@ impl AppState {
             Box::new(Layout::Window(Page::Logs(Level::Debug, Option::None), 0, 0)),
             Box::new(Layout::Window(Page::Term, 0, 0)),
         );
-        state.lfocus = WPath::Side(Box::new(WPath::End));
+        state.lfocus = RWPath::Side(Box::new(RWPath::Start));
 
         state
     }
@@ -186,5 +186,9 @@ impl AppState {
         }
 
         out
+    }
+
+    pub fn selected_window (&self) -> Result<Layout> {
+        Ok(self.lfocus.reverse().extract(&self.layout)?.clone())
     }
 }
