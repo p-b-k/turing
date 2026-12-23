@@ -20,7 +20,10 @@ use turing::lambda::{
     term::Term,
     tui::{
         cmdeditor::render_cmdstat_box,
-        cmds::core::{get_core_aliases, get_core_commands},
+        cmds::{
+            core::{get_core_aliases, get_core_commands},
+            window::{get_window_aliases, get_window_commands},
+        },
         logs::{LALog, LogEntry, LogWriter, start_logger},
         page::render_page_window,
         state::{AppEnv, AppState, InputMode},
@@ -122,7 +125,19 @@ fn prepare_state(state: &mut AppState, env: &mut AppEnv) {
         }
     }
 
+    for c in get_window_commands() {
+        if let Err(e) = env.reg.add(c, false) {
+            warn!("{e}");
+        }
+    }
+
     for (a, c) in get_core_aliases() {
+        if let Err(e) = env.reg.alias(a.as_str(), c.as_str()) {
+            warn!("{e}");
+        }
+    }
+
+    for (a, c) in get_window_aliases() {
         if let Err(e) = env.reg.alias(a.as_str(), c.as_str()) {
             warn!("{e}");
         }
