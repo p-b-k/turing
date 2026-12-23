@@ -38,7 +38,10 @@ pub fn render_cmdstat_box(state: &AppState, frame: &mut Frame, rect: &Rect) -> R
                 let logs = &state.logs.lock().unwrap();
                 let len = logs.len();
                 let entry = &logs[len - 1];
-                frame.render_widget(Paragraph::new(entry.msg.clone()), *rect);
+                frame.render_widget(
+                    Paragraph::new(format!(" {} {}", entry.icon(), entry.msg)),
+                    *rect,
+                );
             }
             Ok(())
         }

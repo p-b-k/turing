@@ -63,18 +63,21 @@ pub fn start_logger(logger: &LogWriter) {
     }
 }
 
-// #[derive(Debug, PartialEq, Clone, Eq, Ord, PartialOrd)]
-// pub enum LogLevel {
-//     Error,
-//     Warn,
-//     Info,
-//     Debug,
-//     Trace,
-// }
-
 #[derive(Debug, PartialEq, Clone)]
 pub struct LogEntry {
     pub level: Level,
     pub time: SystemTime,
     pub msg: String,
+}
+
+impl LogEntry {
+    pub fn icon(&self) -> &str {
+        match self.level {
+            Level::Error => "\u{274c}",
+            Level::Warn => "\u{26a0}\u{fe0f}",
+            Level::Info => "\u{2139}\u{fe0f}",
+            Level::Debug => "\u{2692}\u{fe0f}",
+            Level::Trace => "\u{2692}\u{fe0f}",
+        }
+    }
 }

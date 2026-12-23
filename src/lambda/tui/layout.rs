@@ -20,8 +20,6 @@ use crate::lambda::tui::{
     state::{AppState, InputMode},
 };
 
-use log::info;
-
 #[derive(Clone, Debug, PartialEq)]
 pub enum Direction {
     North,
@@ -129,27 +127,21 @@ impl Layout {
             Ok(layout.clone())
         } else {
             match self {
-                Layout::Window(page, _, _) => {
-                    info!("replace_at: Path = {rpath:?}, Window {page:?}");
-                    Ok(self.clone())
-                }
-                Layout::Split(d, a, m, s) => {
-                    info!("replace_at: Split {m:?}, {s:?}");
-                    Ok(Layout::Split(
-                        d.clone(),
-                        a.clone(),
-                        Box::new(m.as_ref().replace_at(
-                            path,
-                            &RWPath::Main(Box::new(rpath.clone())),
-                            layout,
-                        )?),
-                        Box::new(s.as_ref().replace_at(
-                            path,
-                            &RWPath::Side(Box::new(rpath.clone())),
-                            layout,
-                        )?),
-                    ))
-                }
+                Layout::Window(_, _, _) => Ok(self.clone()),
+                Layout::Split(d, a, m, s) => Ok(Layout::Split(
+                    d.clone(),
+                    a.clone(),
+                    Box::new(m.as_ref().replace_at(
+                        path,
+                        &RWPath::Main(Box::new(rpath.clone())),
+                        layout,
+                    )?),
+                    Box::new(s.as_ref().replace_at(
+                        path,
+                        &RWPath::Side(Box::new(rpath.clone())),
+                        layout,
+                    )?),
+                )),
             }
         }
     }

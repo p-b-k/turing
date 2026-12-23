@@ -27,13 +27,7 @@ pub fn render_logs(
 
     let mut log_entries: Vec<Row> = Vec::new();
     for x in &state.get_logs(rect.height as usize, |m| m.level <= level) {
-        let icon = match x.level {
-            Level::Error => "\u{274c}",
-            Level::Warn => "\u{26a0}\u{fe0f}",
-            Level::Info => "\u{2139}\u{fe0f}",
-            Level::Debug => "\u{2692}\u{fe0f}",
-            Level::Trace => "\u{2692}\u{fe0f}",
-        };
+        let icon = x.icon();
 
         let row = Row::new(vec![icon.to_string(), x.msg.clone()]);
         log_entries.push(row);

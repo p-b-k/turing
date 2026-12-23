@@ -14,13 +14,13 @@ use ratatui::{
     layout::{Constraint, Direction, Layout},
 };
 
-use log::{LevelFilter, error, info, warn};
+use log::{LevelFilter, error, warn};
 
 use turing::lambda::{
     term::Term,
     tui::{
         cmdeditor::render_cmdstat_box,
-        cmds::core::get_core_commands,
+        cmds::core::{get_core_aliases, get_core_commands},
         logs::{LALog, LogEntry, LogWriter, start_logger},
         page::render_page_window,
         state::{AppEnv, AppState, InputMode},
@@ -86,7 +86,7 @@ fn app(terminal: &mut DefaultTerminal) -> std::io::Result<()> {
             }
         }
 
-        info!("state mode = {:?}", state.mode);
+        // info!("state mode = {:?}", state.mode);
     }
 
     Ok(())
@@ -118,6 +118,12 @@ fn prepare_state(state: &mut AppState, env: &mut AppEnv) {
     // Populate Commands
     for c in get_core_commands() {
         if let Err(e) = env.reg.add(c, false) {
+            warn!("{e}");
+        }
+    }
+
+    for (a, c) in get_core_aliases() {
+        if let Err(e) = env.reg.alias(a.as_str(), c.as_str()) {
             warn!("{e}");
         }
     }

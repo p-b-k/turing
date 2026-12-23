@@ -88,6 +88,10 @@ impl CommandReg {
     }
 }
 
+pub fn always_apt(_: &AppState) -> Result<bool> {
+    Ok(true)
+}
+
 #[cfg(test)]
 mod tests {
     use crate::lambda::tui::state::InputMode;
@@ -103,7 +107,7 @@ mod tests {
                 state.mode = InputMode::Exit;
                 Ok(())
             }),
-            apt: Box::new(|_| true),
+            apt: Box::new(always_apt),
         };
 
         let mut state = AppState::new();
@@ -123,7 +127,7 @@ mod tests {
                 id: "c-1a".to_string(),
                 desc: "Test".to_string(),
                 func: Box::new(|_, _| Ok(())),
-                apt: Box::new(|_| true),
+                apt: Box::new(always_apt),
             },
             true,
         )?;
@@ -133,7 +137,7 @@ mod tests {
                 id: "c-1a".to_string(),
                 desc: "Test".to_string(),
                 func: Box::new(|_, _| Ok(())),
-                apt: Box::new(|_| true),
+                apt: Box::new(always_apt),
             },
             true,
         )?;
@@ -143,7 +147,7 @@ mod tests {
                 id: "c-1a".to_string(),
                 desc: "Test".to_string(),
                 func: Box::new(|_, _| Ok(())),
-                apt: Box::new(|_| true),
+                apt: Box::new(always_apt),
             },
             false,
         ) {
@@ -160,7 +164,7 @@ mod tests {
                 id: "c-1b".to_string(),
                 desc: "Test".to_string(),
                 func: Box::new(|_, _| Ok(())),
-                apt: Box::new(|_| true),
+                apt: Box::new(always_apt),
             },
             true,
         )?;
@@ -170,7 +174,7 @@ mod tests {
                 id: "c-1c".to_string(),
                 desc: "Test".to_string(),
                 func: Box::new(|_, _| Ok(())),
-                apt: Box::new(|_| true),
+                apt: Box::new(always_apt),
             },
             true,
         )?;

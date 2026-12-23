@@ -16,7 +16,7 @@ use crate::lambda::{
     tui::{
         cmdeditor::cmd_handle_keypress,
         command::CommandReg,
-        layout::{Direction, Layout,  RWPath},
+        layout::{Direction, Layout, RWPath},
         logs::LogEntry,
         page::{Page, page_handle_keypress},
         termeditor::term_handle_keypress,
@@ -146,7 +146,6 @@ impl AppState {
         let mut state = AppState::new();
 
         state.term = Term::parse(DEMO_EXPR).unwrap().as_ref().clone();
-        // state.mode = InputMode::Cmd("".to_string(), 0);
         state.layout = Layout::Split(
             Direction::North,
             10,
@@ -188,7 +187,7 @@ impl AppState {
         out
     }
 
-    pub fn selected_window (&self) -> Result<Layout> {
+    pub fn selected_window(&self) -> Result<Layout> {
         Ok(self.lfocus.reverse().extract(&self.layout)?.clone())
     }
 }
