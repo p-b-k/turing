@@ -2,9 +2,9 @@
 // GUI Terminal for lambda caclulating
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-use color_eyre::eyre::Result;
+use color_eyre::eyre::{Result, bail};
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
-use log::Level;
+use log::{Level, info};
 use ratatui::{
     Frame,
     layout::Rect,
@@ -64,9 +64,12 @@ impl Page {
     }
 }
 
-pub fn page_handle_keypress(state: &mut AppState, _: &AppEnv, key: &KeyEvent) -> Result<InputMode> {
+pub fn page_handle_keypress(state: &mut AppState, _: &AppEnv, key: &KeyEvent) -> Result {
     match (key.code, key.modifiers) {
-        (KeyCode::Char(':'), KeyModifiers::NONE) => state.mode = InputMode::Cmd("".to_string(), 0),
+        (KeyCode::Char(':'), KeyModifiers::NONE) => {
+            info!("Pressed ':' key");
+            state.mode = InputMode::Cmd("".to_string(), 0);
+        }
         (KeyCode::Char('t'), KeyModifiers::NONE) => {
             let tstring = format!("{}", state.term);
             let len = tstring.chars().count();
@@ -77,5 +80,15 @@ pub fn page_handle_keypress(state: &mut AppState, _: &AppEnv, key: &KeyEvent) ->
         }
     }
 
-    Ok(state.mode.clone())
+    Ok(())
+}
+
+pub fn parse_page_def(_: &AppState, tokens: Vec<&str>) -> Result<(Page, usize)> {
+    match tokens[0].to_lowercase().as_str() {
+        "help" => Ok((Page::Help, 1)),
+        "logs" => Ok((Page::Logs(Level::Warn, Option::None), 1)),
+        "hist" => Ok((Page::Hist, 1)),
+        "term" => Ok((Page::Term, 1)),
+        _ => bail!("parse_page_def: undefined page type: {}", tokens[0]),
+    }
 }

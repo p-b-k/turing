@@ -72,12 +72,16 @@ pub struct LogEntry {
 
 impl LogEntry {
     pub fn icon(&self) -> &str {
-        match self.level {
-            Level::Error => "\u{274c}",
-            Level::Warn => "\u{26a0}\u{fe0f}",
-            Level::Info => "\u{2139}\u{fe0f}",
-            Level::Debug => "\u{2692}\u{fe0f}",
-            Level::Trace => "\u{2692}\u{fe0f}",
-        }
+        level_icon(&self.level)
+    }
+}
+
+pub fn level_icon(level: &Level) -> &str {
+    match level {
+        Level::Error => "\u{274c}",
+        Level::Warn => "\u{26a0}\u{fe0f}",
+        Level::Info => "\u{2139}\u{fe0f}",
+        Level::Debug => "\u{2692}\u{fe0f}",
+        Level::Trace => "\u{2692}\u{fe0f}",
     }
 }

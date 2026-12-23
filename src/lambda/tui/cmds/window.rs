@@ -7,7 +7,7 @@ use color_eyre::eyre::{Result, bail};
 use crate::lambda::tui::{
     command::Command,
     layout::{Direction, Layout, RWPath},
-    page::Page,
+    page::{Page, parse_page_def},
     state::AppState,
 };
 
@@ -53,14 +53,28 @@ struct SplitParam {
     dir: Direction,
 }
 
-fn parse_split(_: &AppState, line: &String) -> Result<SplitParam> {
-    let tokens = line.split(" ");
+fn parse_split(state: &AppState, line: &String) -> Result<SplitParam> {
+    let tokens: Vec<&str> = line.split(" ").collect();
 
-    Ok(SplitParam {
-        page: Page::Term,
-        size: 20,
-        dir: Direction::West,
-    })
+    if tokens.len() < 2 {
+        bail!("split: not enough parameters ({})", tokens.len());
+    }
+
+    // Get Direction
+    let dir = match tokens[0].to_lowercase().as_str() {
+        "north" => Direction::North,
+        "south" => Direction::South,
+        "east" => Direction::East,
+        "west" => Direction::West,
+        _ => bail!("Unable to parse dirction from '{}'", tokens[0]),
+    };
+
+    let (page, count) = parse_page_def(state, tokens[1..].to_vec())?;
+
+    let size_str = tokens[1 + count];
+    let size = size_str.to_string().parse::<usize>()?;
+
+    Ok(SplitParam { page, size, dir })
 }
 
 fn exec_split(state: &mut AppState, param: SplitParam) -> Result<()> {

@@ -376,79 +376,91 @@ pub fn term_handle_keypress(
     orig: &String,
     sofar: &String,
     index: usize,
-) -> Result<InputMode> {
+) -> Result<()> {
     if key.modifiers.is_empty() {
         match key.code {
             KeyCode::Enter => match Term::parse(sofar) {
                 Ok(t) => {
                     state.update(t.as_ref())?;
-                    Ok(InputMode::Page)
+                    state.mode = InputMode::Page;
                 }
-                _ => Ok(InputMode::Term(orig.clone(), sofar.clone(), index)),
+                _ => {
+                    // Do Nothing
+                }
             },
-            KeyCode::Esc => Ok(InputMode::Page),
-            KeyCode::Left => term_move_left(orig, sofar, 1),
-            KeyCode::Right => term_move_right(orig, sofar, 1),
+            KeyCode::Esc => {
+                state.mode = InputMode::Page;
+            }
+            KeyCode::Left => {
+                state.mode = term_move_left(orig, sofar, 1)?;
+            }
+            KeyCode::Right => {
+                state.mode = term_move_right(orig, sofar, 1)?;
+            }
             KeyCode::Delete => {
                 if index < sofar.chars().count() {
-                    delete_from(orig, sofar, index)
-                } else {
-                    Ok(InputMode::Term(orig.clone(), sofar.clone(), index))
+                    state.mode = delete_from(orig, sofar, index)?;
                 }
             }
             KeyCode::Backspace => {
                 if index > 0 {
-                    delete_from(orig, sofar, index - 1)
-                } else {
-                    Ok(InputMode::Term(orig.clone(), sofar.clone(), index))
+                    state.mode = delete_from(orig, sofar, index - 1)?;
                 }
             }
-            KeyCode::Char('.') => insert_at(orig, sofar, '.', index),
-            KeyCode::Char('\\') => insert_at(orig, sofar, LAMBDA_CHAR, index),
-            KeyCode::Char('(') => insert_at(orig, sofar, '(', index),
-            KeyCode::Char(')') => insert_at(orig, sofar, ')', index),
+            KeyCode::Char('.') => {
+                state.mode = insert_at(orig, sofar, '.', index)?;
+            }
+            KeyCode::Char('\\') => {
+                state.mode = insert_at(orig, sofar, LAMBDA_CHAR, index)?;
+            }
+            KeyCode::Char('(') => {
+                state.mode = insert_at(orig, sofar, '(', index)?;
+            }
+            KeyCode::Char(')') => {
+                state.mode = insert_at(orig, sofar, ')', index)?;
+            }
             KeyCode::Char(c) => {
                 if c.is_ascii_lowercase() {
-                    insert_at(orig, sofar, c, index)
-                } else {
-                    // Do Nothing
-                    Ok(state.mode.clone())
+                    state.mode = insert_at(orig, sofar, c, index)?;
                 }
             }
             _ => {
                 // Do Nothing
                 debug!("Pressed {} in term editor", key.code);
-                Ok(state.mode.clone())
             }
         }
     } else if key.modifiers == KeyModifiers::SHIFT {
         match key.code {
             KeyCode::Char(c) => {
                 if c.is_ascii_uppercase() {
-                    insert_at(orig, sofar, c, index)
-                } else {
-                    Ok(state.mode.clone())
+                    state.mode = insert_at(orig, sofar, c, index)?;
                 }
             }
             _ => {
                 // Do Nothing
-                Ok(state.mode.clone())
             }
         }
     } else if key.modifiers == KeyModifiers::CONTROL {
         match key.code {
-            KeyCode::Char('a') => Ok(InputMode::Term(orig.clone(), sofar.clone(), 0)),
-            KeyCode::Char('e') => Ok(InputMode::Term(orig.clone(), sofar.clone(), sofar.len())),
-            KeyCode::Char('b') => term_move_left(orig, sofar, 1),
-            KeyCode::Char('f') => term_move_right(orig, sofar, 1),
+            KeyCode::Char('a') => {
+                state.mode = InputMode::Term(orig.clone(), sofar.clone(), 0);
+            }
+            KeyCode::Char('e') => {
+                state.mode = InputMode::Term(orig.clone(), sofar.clone(), sofar.len());
+            }
+            KeyCode::Char('b') => {
+                state.mode = term_move_left(orig, sofar, 1)?;
+            }
+            KeyCode::Char('f') => {
+                term_move_right(orig, sofar, 1)?;
+            }
             _ => {
                 // Do Nothing
-                Ok(state.mode.clone())
             }
         }
-    } else {
-        Ok(state.mode.clone())
     }
+
+    Ok(())
 }
 
 fn insert_at(orig: &String, source: &String, newchar: char, index: usize) -> Result<InputMode> {

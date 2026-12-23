@@ -7,7 +7,10 @@ use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use log::info;
 use ratatui::{Frame, layout::Rect, widgets::Paragraph};
 
-use crate::lambda::tui::state::{AppEnv, AppState, InputMode};
+use crate::lambda::tui::{
+    logs::level_icon,
+    state::{AppEnv, AppState, InputMode, StateStatus},
+};
 
 const START_INFO: &str = "Type':help' for help";
 
@@ -35,13 +38,11 @@ pub fn render_cmdstat_box(state: &AppState, frame: &mut Frame, rect: &Rect) -> R
             if state.logs.lock().unwrap().len() == 0 {
                 frame.render_widget(Paragraph::new(START_INFO), *rect);
             } else {
-                let logs = &state.logs.lock().unwrap();
-                let len = logs.len();
-                let entry = &logs[len - 1];
-                frame.render_widget(
-                    Paragraph::new(format!(" {} {}", entry.icon(), entry.msg)),
-                    *rect,
-                );
+                let status = match &state.status {
+                    StateStatus::Clean => format!(""),
+                    StateStatus::Message(l, m) => format!(" {} {}", level_icon(l), m),
+                };
+                frame.render_widget(Paragraph::new(status), *rect);
             }
             Ok(())
         }
@@ -54,41 +55,36 @@ pub fn cmd_handle_keypress(
     key: &KeyEvent,
     sofar: &String,
     index: usize,
-) -> Result<InputMode> {
+) -> Result<()> {
     match (key.code, key.modifiers) {
         (KeyCode::Enter, KeyModifiers::NONE) => {
             state.mode = InputMode::Page;
             execute_command(state, env, sofar)?;
-            Ok(state.mode.clone())
         }
-        (KeyCode::Esc, KeyModifiers::NONE) => Ok(InputMode::Page),
+        (KeyCode::Esc, KeyModifiers::NONE) => {
+            state.mode = InputMode::Page;
+        }
         (KeyCode::Backspace, KeyModifiers::NONE) => {
             if index > 0 {
-                delete_from(sofar, index - 1)
-            } else {
-                Ok(state.mode.clone())
+                state.mode = delete_from(sofar, index - 1)?;
             }
         }
         (KeyCode::Delete, KeyModifiers::NONE) => {
             if index < sofar.chars().count() {
-                delete_from(sofar, index)
-            } else {
-                Ok(InputMode::Cmd(sofar.clone(), index))
+                state.mode = delete_from(sofar, index)?;
             }
         }
         (KeyCode::Char(c), KeyModifiers::NONE) => {
             if !c.is_control() {
-                insert_at(sofar, c, index)
-            } else {
-                // Do Nothing
-                Ok(state.mode.clone())
+                state.mode = insert_at(sofar, c, index)?;
             }
         }
         _ => {
             // Do Nothing
-            Ok(state.mode.clone())
         }
     }
+
+    Ok(())
 }
 
 fn execute_command(state: &mut AppState, env: &AppEnv, line: &str) -> Result<()> {

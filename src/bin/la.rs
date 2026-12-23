@@ -14,7 +14,7 @@ use ratatui::{
     layout::{Constraint, Direction, Layout},
 };
 
-use log::{LevelFilter, error, warn};
+use log::{Level, LevelFilter, error, warn};
 
 use turing::lambda::{
     term::Term,
@@ -73,9 +73,11 @@ fn app(terminal: &mut DefaultTerminal) -> std::io::Result<()> {
                 match event.as_key_event() {
                     Option::Some(ke) => {
                         match state.mode.clone().handle_keypress(&ke, &mut state, &env) {
-                            Ok(m) => state.mode = m,
                             Err(e) => {
-                                error!("Error handling keypress: {e}");
+                                state.set_status(Level::Error, format!("{e}"));
+                            }
+                            Ok(_) => {
+                                state.clear_status();
                             }
                         }
                     }

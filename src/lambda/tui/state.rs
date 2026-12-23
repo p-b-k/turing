@@ -35,6 +35,11 @@ pub enum InputMode {
     Query,
 }
 
+pub enum StateStatus {
+    Clean,
+    Message(Level, String),
+}
+
 impl InputMode {
     pub fn to_name(&self) -> &str {
         match self {
@@ -52,23 +57,27 @@ impl InputMode {
         key: &KeyEvent,
         state: &mut AppState,
         env: &AppEnv,
-    ) -> Result<InputMode> {
-        match self {
+    ) -> Result<()> {
+        match state.mode.clone() {
             Self::Exit => bail!(
                 "handle_keypress: Can't get here (state = {})",
                 self.to_name()
             ),
-            Self::Cmd(line, index) => cmd_handle_keypress(state, env, key, line, *index),
-            Self::Term(orig, sofar, index) => {
-                term_handle_keypress(state, env, key, orig, sofar, *index)
+            Self::Cmd(line, index) => {
+                cmd_handle_keypress(state, env, key, &line, index)?;
             }
-            Self::Page => page_handle_keypress(state, env, key),
+            Self::Term(orig, sofar, index) => {
+                term_handle_keypress(state, env, key, &orig, &sofar, index)?;
+            }
+            Self::Page => {
+                page_handle_keypress(state, env, key)?;
+            }
             _ => {
-                // TODO: wire up to term editor
                 warn!("handle_keypress: not implemented for {}", self.to_name());
-                Ok(state.mode.clone())
             }
         }
+
+        Ok(())
     }
 }
 
@@ -123,6 +132,7 @@ pub struct AppState {
     pub logs: Arc<Mutex<Vec<LogEntry>>>,
     pub hist: Vec<Term>,
     pub dict: Dictionary,
+    pub status: StateStatus,
 }
 
 impl AppState {
@@ -137,6 +147,7 @@ impl AppState {
             logs: Arc::new(Mutex::new(Vec::new())),
             hist: Vec::new(),
             dict: Dictionary::new(),
+            status: StateStatus::Clean,
         };
 
         state
@@ -189,5 +200,13 @@ impl AppState {
 
     pub fn selected_window(&self) -> Result<Layout> {
         Ok(self.lfocus.reverse().extract(&self.layout)?.clone())
+    }
+
+    pub fn clear_status(&mut self) {
+        self.status = StateStatus::Clean;
+    }
+
+    pub fn set_status(&mut self, level: Level, msg: String) {
+        self.status = StateStatus::Message(level, msg);
     }
 }
