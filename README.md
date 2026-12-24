@@ -31,3 +31,7 @@ Currently only mulitiplication (multiplier.tm) and addition (adder.tm) are suppo
 Currently only pretty-prints the expression but more is coming soon.
 
 2. **lambda-shell** A repl for working with lambda expressions.
+
+3. **lambdanalyser** An aborted approach to a TUI
+
+4. **la** The current TUI interface to lambda analysis. _This is the one to use._
