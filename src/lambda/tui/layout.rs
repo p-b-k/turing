@@ -57,6 +57,14 @@ impl WPath {
             },
         }
     }
+
+    pub fn reverse(&self) -> RWPath {
+        match self {
+            Self::End => RWPath::Start,
+            Self::Main(next) => RWPath::Main(Box::new(next.reverse())),
+            Self::Side(next) => RWPath::Side(Box::new(next.reverse())),
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -171,6 +179,10 @@ impl Layout {
             ),
         }
     }
+
+    pub fn move_focus(&self, from: &RWPath, dir: &Direction) -> Result<Option<WPath>> {
+        move_new_focus(self, from, dir, &RWPath::Start)
+    }
 }
 
 impl Display for Layout {
@@ -179,6 +191,15 @@ impl Display for Layout {
 
         write!(f, "{output}")
     }
+}
+
+fn move_new_focus(
+    _layout: &Layout,
+    _from: &RWPath,
+    _dir: &Direction,
+    _current: &RWPath,
+) -> Result<Option<WPath>> {
+    bail!("move_new_focus: not implemned")
 }
 
 fn render_split(
@@ -317,6 +338,172 @@ mod tests {
             Layout::Window(Page::Help, 0, 0),
             ds_path.extract(layout.as_ref())?
         );
+
+        // Validate nagivation ----------------------------------------------------------------
+
+        // Test from As
+        let wdest = layout.move_focus(&as_path.as_ref().reverse(), &Direction::West)?;
+        let ndest = layout.move_focus(&as_path.as_ref().reverse(), &Direction::North)?;
+        let sdest = layout.move_focus(&as_path.as_ref().reverse(), &Direction::South)?;
+        let edest = layout.move_focus(&as_path.as_ref().reverse(), &Direction::East)?;
+
+        assert_eq!(Option::None, wdest);
+        match ndest {
+            Option::Some(path) => {
+                assert_eq!(cs_path.as_ref(), &path);
+            }
+            _ => {
+                assert_eq!(true, false);
+            }
+        }
+        assert_eq!(Option::None, sdest);
+        match edest {
+            Option::Some(path) => {
+                assert_eq!(bm_path.as_ref(), &path);
+            }
+            _ => {
+                assert_eq!(true, false);
+            }
+        }
+
+        // Test from Bm
+        let wdest = layout.move_focus(&bm_path.as_ref().reverse(), &Direction::West)?;
+        let ndest = layout.move_focus(&bm_path.as_ref().reverse(), &Direction::North)?;
+        let sdest = layout.move_focus(&bm_path.as_ref().reverse(), &Direction::South)?;
+        let edest = layout.move_focus(&bm_path.as_ref().reverse(), &Direction::East)?;
+
+        match wdest {
+            Option::Some(path) => {
+                assert_eq!(as_path.as_ref(), &path);
+            }
+            _ => {
+                assert_eq!(true, false);
+            }
+        }
+        match ndest {
+            Option::Some(path) => {
+                assert_eq!(cs_path.as_ref(), &path);
+            }
+            _ => {
+                assert_eq!(true, false);
+            }
+        }
+        assert_eq!(Option::None, sdest);
+        match edest {
+            Option::Some(path) => {
+                assert_eq!(bs_path.as_ref(), &path);
+            }
+            _ => {
+                assert_eq!(true, false);
+            }
+        }
+
+        // Test from Bs
+        let wdest = layout.move_focus(&bs_path.as_ref().reverse(), &Direction::West)?;
+        let ndest = layout.move_focus(&bs_path.as_ref().reverse(), &Direction::North)?;
+        let sdest = layout.move_focus(&bs_path.as_ref().reverse(), &Direction::South)?;
+        let edest = layout.move_focus(&bs_path.as_ref().reverse(), &Direction::East)?;
+
+        match wdest {
+            Option::Some(path) => {
+                assert_eq!(bm_path.as_ref(), &path);
+            }
+            _ => {
+                assert_eq!(true, false);
+            }
+        }
+        match ndest {
+            Option::Some(path) => {
+                assert_eq!(cs_path.as_ref(), &path);
+            }
+            _ => {
+                assert_eq!(true, false);
+            }
+        }
+        assert_eq!(Option::None, sdest);
+        assert_eq!(Option::None, edest);
+
+        // Test from Cs
+        let wdest = layout.move_focus(&cs_path.as_ref().reverse(), &Direction::West)?;
+        let ndest = layout.move_focus(&cs_path.as_ref().reverse(), &Direction::North)?;
+        let sdest = layout.move_focus(&cs_path.as_ref().reverse(), &Direction::South)?;
+        let edest = layout.move_focus(&cs_path.as_ref().reverse(), &Direction::East)?;
+
+        assert_eq!(Option::None, wdest);
+        assert_eq!(Option::None, ndest);
+        match sdest {
+            Option::Some(path) => {
+                assert_eq!(bm_path.as_ref(), &path);
+            }
+            _ => {
+                assert_eq!(true, false);
+            }
+        }
+        match edest {
+            Option::Some(path) => {
+                assert_eq!(dm_path.as_ref(), &path);
+            }
+            _ => {
+                assert_eq!(true, false);
+            }
+        }
+
+        // Test from Dm
+        let wdest = layout.move_focus(&dm_path.as_ref().reverse(), &Direction::West)?;
+        let ndest = layout.move_focus(&dm_path.as_ref().reverse(), &Direction::North)?;
+        let sdest = layout.move_focus(&dm_path.as_ref().reverse(), &Direction::South)?;
+        let edest = layout.move_focus(&dm_path.as_ref().reverse(), &Direction::East)?;
+
+        match wdest {
+            Option::Some(path) => {
+                assert_eq!(cs_path.as_ref(), &path);
+            }
+            _ => {
+                assert_eq!(true, false);
+            }
+        }
+        assert_eq!(Option::None, ndest);
+        match sdest {
+            Option::Some(path) => {
+                assert_eq!(ds_path.as_ref(), &path);
+            }
+            _ => {
+                assert_eq!(true, false);
+            }
+        }
+        assert_eq!(Option::None, edest);
+
+        // Test from Ds
+        let wdest = layout.move_focus(&ds_path.as_ref().reverse(), &Direction::West)?;
+        let ndest = layout.move_focus(&ds_path.as_ref().reverse(), &Direction::North)?;
+        let sdest = layout.move_focus(&ds_path.as_ref().reverse(), &Direction::South)?;
+        let edest = layout.move_focus(&ds_path.as_ref().reverse(), &Direction::East)?;
+
+        match wdest {
+            Option::Some(path) => {
+                assert_eq!(cs_path.as_ref(), &path);
+            }
+            _ => {
+                assert_eq!(true, false);
+            }
+        }
+        match ndest {
+            Option::Some(path) => {
+                assert_eq!(dm_path.as_ref(), &path);
+            }
+            _ => {
+                assert_eq!(true, false);
+            }
+        }
+        match sdest {
+            Option::Some(path) => {
+                assert_eq!(bm_path.as_ref(), &path);
+            }
+            _ => {
+                assert_eq!(true, false);
+            }
+        }
+        assert_eq!(Option::None, edest);
 
         Ok(())
     }
