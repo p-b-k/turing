@@ -4,17 +4,20 @@
 
 use color_eyre::eyre::{Result, bail};
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
-use log::{Level, info};
+use log::Level;
 use ratatui::{
     Frame,
     layout::Rect,
     widgets::{Block, Paragraph},
 };
 
-use crate::lambda::tui::{
-    layout::RWPath,
-    pages::logs::render_logs,
-    state::{AppEnv, AppState, InputMode},
+use crate::lambda::{
+    path::LPath,
+    tui::{
+        layout::RWPath,
+        pages::logs::render_logs,
+        state::{AppEnv, AppState, InputMode},
+    },
 };
 
 #[derive(Clone, Debug, PartialEq)]
@@ -22,7 +25,7 @@ pub enum Page {
     Help,
     Logs(Level, Option<String>),
     Hist,
-    Term,
+    Term(LPath),
 }
 
 pub fn render_page_window(state: &AppState, frame: &mut Frame, rect: Rect) -> Result<()> {
@@ -59,7 +62,7 @@ impl Page {
             Self::Help => "Help",
             Self::Logs(_, _) => "Logs",
             Self::Hist => "History",
-            Self::Term => "Term Analyzer",
+            Self::Term(_) => "Term Analyzer",
         }
     }
 }
@@ -87,7 +90,7 @@ pub fn parse_page_def(_: &AppState, tokens: &Vec<&str>) -> Result<(Page, usize)>
         "help" => Ok((Page::Help, 1)),
         "logs" => Ok((Page::Logs(Level::Warn, Option::None), 1)),
         "hist" => Ok((Page::Hist, 1)),
-        "term" => Ok((Page::Term, 1)),
+        "term" => Ok((Page::Term(LPath::End), 1)),
         _ => bail!("parse_page_def: undefined page type: {}", tokens[0]),
     }
 }

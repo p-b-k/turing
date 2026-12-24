@@ -239,3 +239,85 @@ fn render_split(
 fn get_block<'a>(_state: &AppState, _page: &Page) -> Block<'a> {
     Block::new()
 }
+
+#[cfg(test)]
+mod tests {
+
+    use super::*;
+
+    fn _page() -> Box<Layout> {
+        Box::new(Layout::Window(Page::Help, 0, 0))
+    }
+    fn _north(main: Box<Layout>, side: Box<Layout>) -> Box<Layout> {
+        Box::new(Layout::Split(Direction::North, 10, main, side))
+    }
+    fn _south(main: Box<Layout>, side: Box<Layout>) -> Box<Layout> {
+        Box::new(Layout::Split(Direction::South, 10, main, side))
+    }
+    fn _east(main: Box<Layout>, side: Box<Layout>) -> Box<Layout> {
+        Box::new(Layout::Split(Direction::East, 10, main, side))
+    }
+    fn _west(main: Box<Layout>, side: Box<Layout>) -> Box<Layout> {
+        Box::new(Layout::Split(Direction::West, 10, main, side))
+    }
+
+    fn _main(next: Box<WPath>) -> Box<WPath> {
+        Box::new(WPath::Main(next))
+    }
+    fn _side(next: Box<WPath>) -> Box<WPath> {
+        Box::new(WPath::Side(next))
+    }
+    fn _end() -> Box<WPath> {
+        Box::new(WPath::End)
+    }
+
+    #[test]
+    fn navigation_test() -> Result<()> {
+        // Set up the layout
+        let layout = _south(
+            _east(_west(_page(), _page()), _page()),
+            _east(_north(_page(), _page()), _page()),
+        );
+
+        // Set up the paths
+        let as_path = _main(_side(_end()));
+        let bm_path = _main(_main(_main(_end())));
+        let bs_path = _main(_main(_side(_end())));
+        let cs_path = _side(_side(_end()));
+        let dm_path = _side(_main(_main(_end())));
+        let ds_path = _side(_main(_side(_end())));
+
+        // Verify paths point to the pages in the layout
+        assert_eq!(
+            Layout::Window(Page::Help, 0, 0),
+            as_path.extract(layout.as_ref())?
+        );
+
+        assert_eq!(
+            Layout::Window(Page::Help, 0, 0),
+            bm_path.extract(layout.as_ref())?
+        );
+
+        assert_eq!(
+            Layout::Window(Page::Help, 0, 0),
+            bs_path.extract(layout.as_ref())?
+        );
+
+        assert_eq!(
+            Layout::Window(Page::Help, 0, 0),
+            cs_path.extract(layout.as_ref())?
+        );
+
+        assert_eq!(
+            Layout::Window(Page::Help, 0, 0),
+            dm_path.extract(layout.as_ref())?
+        );
+
+        assert_eq!(
+            Layout::Window(Page::Help, 0, 0),
+            ds_path.extract(layout.as_ref())?
+        );
+
+        Ok(())
+    }
+}

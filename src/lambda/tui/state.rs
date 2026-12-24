@@ -125,7 +125,7 @@ impl AppEnv {
 pub struct AppState {
     pub cfg: AppConfig,
     pub term: Term,
-    pub tfocus: LPath,
+    // pub tfocus: LPath,
     pub layout: Layout,
     pub lfocus: RWPath,
     pub mode: InputMode,
@@ -140,7 +140,7 @@ impl AppState {
         let state = AppState {
             cfg: AppConfig::default(),
             term: Term::parse("x").unwrap().as_ref().clone(),
-            tfocus: LPath::End,
+            // tfocus: LPath::End,
             layout: Layout::Window(Page::Help, 0, 0),
             lfocus: RWPath::Start,
             mode: InputMode::Page,
@@ -161,7 +161,7 @@ impl AppState {
             Direction::North,
             10,
             Box::new(Layout::Window(Page::Logs(Level::Debug, Option::None), 0, 0)),
-            Box::new(Layout::Window(Page::Term, 0, 0)),
+            Box::new(Layout::Window(Page::Term(LPath::End), 0, 0)),
         );
         state.lfocus = RWPath::Side(Box::new(RWPath::Start));
 
