@@ -44,6 +44,21 @@ pub fn get_window_commands() -> Vec<Command> {
                 Err(e) => bail!("{e}"),
             }),
         },
+        Command {
+            id: "focus".to_string(),
+            desc: "Move the focus from one window to another".to_string(),
+            func: Box::new(|line, state: &mut AppState| {
+                let dir = parse_focus(state, line)?;
+                exec_focus(state, dir)?;
+                Ok(())
+            }),
+
+            apt: Box::new(|state: &AppState| match &state.selected_window() {
+                Ok(Layout::Window(_, _, _)) => Ok(true),
+                Ok(Layout::Split(_, _, _, _)) => Ok(false),
+                Err(e) => bail!("{e}"),
+            }),
+        },
     ]
 }
 
@@ -63,13 +78,7 @@ fn parse_open(state: &AppState, line: &String) -> Result<SplitParam> {
     let (page, count) = parse_page_def(state, &tokens)?;
 
     // Get Direction
-    let dir = match tokens[count].to_lowercase().as_str() {
-        "north" => Direction::North,
-        "south" => Direction::South,
-        "east" => Direction::East,
-        "west" => Direction::West,
-        _ => bail!("Unable to parse dirction from '{}'", tokens[count]),
-    };
+    let dir = Direction::parse(tokens[count])?;
 
     let size_str = tokens[count + 1];
     let size = size_str.to_string().parse::<usize>()?;
@@ -136,4 +145,24 @@ fn exec_close(state: &mut AppState) -> Result<()> {
 
 pub fn get_window_aliases() -> Vec<(String, String)> {
     vec![]
+}
+
+fn parse_focus(_: &AppState, line: &String) -> Result<Direction> {
+    let tokens: Vec<&str> = line.split(" ").collect();
+
+    if tokens.len() < 1 {
+        bail!("split: not enough parameters ({})", tokens.len());
+    }
+
+    let dir = Direction::parse(tokens[0])?;
+
+    Ok(dir)
+}
+
+fn exec_focus(state: &mut AppState, param: Direction) -> Result<()> {
+    info!("exec_focus: Setting focus to {param:?}");
+
+    state.move_focus(&param)?;
+
+    Ok(())
 }

@@ -28,6 +28,37 @@ pub enum Direction {
     West,
 }
 
+impl Direction {
+    pub fn opposite(&self) -> Direction {
+        match self {
+            Self::North => Self::South,
+            Self::South => Self::North,
+            Self::East => Self::West,
+            Self::West => Self::East,
+        }
+    }
+
+    pub fn horizontal(&self) -> bool {
+        match self {
+            Self::East => true,
+            Self::West => true,
+            _ => false,
+        }
+    }
+
+    pub fn parse(input: &str) -> Result<Direction> {
+        let dir = match input.to_string().to_lowercase().as_str() {
+            "north" => Direction::North,
+            "south" => Direction::South,
+            "east" => Direction::East,
+            "west" => Direction::West,
+            _ => bail!("Unable to parse dirction from '{}'", input),
+        };
+
+        Ok(dir)
+    }
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub enum Layout {
     Split(Direction, usize, Box<Layout>, Box<Layout>),
@@ -180,8 +211,77 @@ impl Layout {
         }
     }
 
-    pub fn move_focus(&self, from: &RWPath, dir: &Direction) -> Result<Option<WPath>> {
-        move_new_focus(self, from, dir, &RWPath::Start)
+    pub fn get_next_focus(&self, from: &RWPath, dir: &Direction) -> Result<Option<WPath>> {
+        match move_new_focus(self, from, dir, &RWPath::Start)? {
+            Option::Some(p) => Ok(Some(p.reverse())),
+            Option::None => Ok(None),
+        }
+    }
+
+    fn prev_slice(&self, from: &RWPath, dir: &Direction) -> Result<Option<RWPath>> {
+        let layout = from.reverse().extract(self)?;
+        match (from, &layout) {
+            (RWPath::Start, Layout::Window(_, _, _)) => Ok(None),
+            (RWPath::Start, _) => bail!("Layout;:prev_slice: Can't get here ({from:?}, {layout})"),
+            (RWPath::Main(_), Layout::Window(_, _, _)) => {
+                bail!("Layout;:prev_slice: Can't get here ({from:?}, {layout})")
+            }
+            (RWPath::Main(next), Layout::Split(layout_dir, _, _, _)) => {
+                if layout_dir.horizontal() == dir.horizontal() {
+                    Ok(Some(from.clone()))
+                } else {
+                    self.prev_slice(next, dir)
+                }
+            }
+            (RWPath::Side(_), Layout::Window(_, _, _)) => {
+                bail!("Layout;:prev_slice: Can't get here ({from:?}, {layout})")
+            }
+            (RWPath::Side(next), Layout::Split(layout_dir, _, _, _)) => {
+                if layout_dir.horizontal() == dir.horizontal() {
+                    Ok(Some(from.clone()))
+                } else {
+                    self.prev_slice(next, dir)
+                }
+            }
+        }
+    }
+
+    fn edge_window(
+        &self,
+        from: &RWPath,
+        dir: &Direction,
+        _path: &RWPath,
+    ) -> Result<Option<RWPath>> {
+        let layout = from.reverse().extract(self)?;
+        match layout {
+            Layout::Window(_, _, _) => Ok(Some(from.clone())),
+            Layout::Split(layout_dir, _, _main, _side) => {
+                if *dir == layout_dir {
+                    bail!("Layout::edge_window: Not Implemented {from:?}")
+                } else {
+                    bail!("Layout::edge_window: Not Implemented {from:?}")
+                }
+            }
+        }
+    }
+}
+
+fn move_new_focus(
+    layout: &Layout,
+    from: &RWPath,
+    dir: &Direction,
+    current: &RWPath,
+) -> Result<Option<RWPath>> {
+    match from {
+        RWPath::Start => Ok(Some(current.clone())),
+        RWPath::Main(next) => match layout.prev_slice(from, dir)? {
+            Option::None => Ok(Option::None),
+            Option::Some(p) => layout.edge_window(&p, &dir.opposite(), next),
+        },
+        RWPath::Side(next) => match layout.prev_slice(from, dir)? {
+            Option::None => Ok(Option::None),
+            Option::Some(p) => layout.edge_window(&p, &dir.opposite(), next),
+        },
     }
 }
 
@@ -191,15 +291,6 @@ impl Display for Layout {
 
         write!(f, "{output}")
     }
-}
-
-fn move_new_focus(
-    _layout: &Layout,
-    _from: &RWPath,
-    _dir: &Direction,
-    _current: &RWPath,
-) -> Result<Option<WPath>> {
-    bail!("move_new_focus: not implemned")
 }
 
 fn render_split(
@@ -342,10 +433,10 @@ mod tests {
         // Validate nagivation ----------------------------------------------------------------
 
         // Test from As
-        let wdest = layout.move_focus(&as_path.as_ref().reverse(), &Direction::West)?;
-        let ndest = layout.move_focus(&as_path.as_ref().reverse(), &Direction::North)?;
-        let sdest = layout.move_focus(&as_path.as_ref().reverse(), &Direction::South)?;
-        let edest = layout.move_focus(&as_path.as_ref().reverse(), &Direction::East)?;
+        let wdest = layout.get_next_focus(&as_path.as_ref().reverse(), &Direction::West)?;
+        let ndest = layout.get_next_focus(&as_path.as_ref().reverse(), &Direction::North)?;
+        let sdest = layout.get_next_focus(&as_path.as_ref().reverse(), &Direction::South)?;
+        let edest = layout.get_next_focus(&as_path.as_ref().reverse(), &Direction::East)?;
 
         assert_eq!(Option::None, wdest);
         match ndest {
@@ -367,10 +458,10 @@ mod tests {
         }
 
         // Test from Bm
-        let wdest = layout.move_focus(&bm_path.as_ref().reverse(), &Direction::West)?;
-        let ndest = layout.move_focus(&bm_path.as_ref().reverse(), &Direction::North)?;
-        let sdest = layout.move_focus(&bm_path.as_ref().reverse(), &Direction::South)?;
-        let edest = layout.move_focus(&bm_path.as_ref().reverse(), &Direction::East)?;
+        let wdest = layout.get_next_focus(&bm_path.as_ref().reverse(), &Direction::West)?;
+        let ndest = layout.get_next_focus(&bm_path.as_ref().reverse(), &Direction::North)?;
+        let sdest = layout.get_next_focus(&bm_path.as_ref().reverse(), &Direction::South)?;
+        let edest = layout.get_next_focus(&bm_path.as_ref().reverse(), &Direction::East)?;
 
         match wdest {
             Option::Some(path) => {
@@ -399,10 +490,10 @@ mod tests {
         }
 
         // Test from Bs
-        let wdest = layout.move_focus(&bs_path.as_ref().reverse(), &Direction::West)?;
-        let ndest = layout.move_focus(&bs_path.as_ref().reverse(), &Direction::North)?;
-        let sdest = layout.move_focus(&bs_path.as_ref().reverse(), &Direction::South)?;
-        let edest = layout.move_focus(&bs_path.as_ref().reverse(), &Direction::East)?;
+        let wdest = layout.get_next_focus(&bs_path.as_ref().reverse(), &Direction::West)?;
+        let ndest = layout.get_next_focus(&bs_path.as_ref().reverse(), &Direction::North)?;
+        let sdest = layout.get_next_focus(&bs_path.as_ref().reverse(), &Direction::South)?;
+        let edest = layout.get_next_focus(&bs_path.as_ref().reverse(), &Direction::East)?;
 
         match wdest {
             Option::Some(path) => {
@@ -424,10 +515,10 @@ mod tests {
         assert_eq!(Option::None, edest);
 
         // Test from Cs
-        let wdest = layout.move_focus(&cs_path.as_ref().reverse(), &Direction::West)?;
-        let ndest = layout.move_focus(&cs_path.as_ref().reverse(), &Direction::North)?;
-        let sdest = layout.move_focus(&cs_path.as_ref().reverse(), &Direction::South)?;
-        let edest = layout.move_focus(&cs_path.as_ref().reverse(), &Direction::East)?;
+        let wdest = layout.get_next_focus(&cs_path.as_ref().reverse(), &Direction::West)?;
+        let ndest = layout.get_next_focus(&cs_path.as_ref().reverse(), &Direction::North)?;
+        let sdest = layout.get_next_focus(&cs_path.as_ref().reverse(), &Direction::South)?;
+        let edest = layout.get_next_focus(&cs_path.as_ref().reverse(), &Direction::East)?;
 
         assert_eq!(Option::None, wdest);
         assert_eq!(Option::None, ndest);
@@ -449,10 +540,10 @@ mod tests {
         }
 
         // Test from Dm
-        let wdest = layout.move_focus(&dm_path.as_ref().reverse(), &Direction::West)?;
-        let ndest = layout.move_focus(&dm_path.as_ref().reverse(), &Direction::North)?;
-        let sdest = layout.move_focus(&dm_path.as_ref().reverse(), &Direction::South)?;
-        let edest = layout.move_focus(&dm_path.as_ref().reverse(), &Direction::East)?;
+        let wdest = layout.get_next_focus(&dm_path.as_ref().reverse(), &Direction::West)?;
+        let ndest = layout.get_next_focus(&dm_path.as_ref().reverse(), &Direction::North)?;
+        let sdest = layout.get_next_focus(&dm_path.as_ref().reverse(), &Direction::South)?;
+        let edest = layout.get_next_focus(&dm_path.as_ref().reverse(), &Direction::East)?;
 
         match wdest {
             Option::Some(path) => {
@@ -474,10 +565,10 @@ mod tests {
         assert_eq!(Option::None, edest);
 
         // Test from Ds
-        let wdest = layout.move_focus(&ds_path.as_ref().reverse(), &Direction::West)?;
-        let ndest = layout.move_focus(&ds_path.as_ref().reverse(), &Direction::North)?;
-        let sdest = layout.move_focus(&ds_path.as_ref().reverse(), &Direction::South)?;
-        let edest = layout.move_focus(&ds_path.as_ref().reverse(), &Direction::East)?;
+        let wdest = layout.get_next_focus(&ds_path.as_ref().reverse(), &Direction::West)?;
+        let ndest = layout.get_next_focus(&ds_path.as_ref().reverse(), &Direction::North)?;
+        let sdest = layout.get_next_focus(&ds_path.as_ref().reverse(), &Direction::South)?;
+        let edest = layout.get_next_focus(&ds_path.as_ref().reverse(), &Direction::East)?;
 
         match wdest {
             Option::Some(path) => {

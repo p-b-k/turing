@@ -6,7 +6,7 @@ use std::sync::{Arc, Mutex};
 
 use color_eyre::eyre::{Result, bail};
 use crossterm::event::KeyEvent;
-use log::{Level, warn};
+use log::{Level, info, warn};
 use ratatui::style::Color;
 
 use crate::lambda::{
@@ -208,5 +208,20 @@ impl AppState {
 
     pub fn set_status(&mut self, level: Level, msg: String) {
         self.status = StateStatus::Message(level, msg);
+    }
+
+    pub fn move_focus(&mut self, dir: &Direction) -> Result<()> {
+        match self.layout.get_next_focus(&self.lfocus, dir)? {
+            Option::None => {
+                // Do Nothing
+                info!("move_focus: No focus to move to");
+            }
+            Option::Some(p) => {
+                info!("move_focus: Setting focus to {p:?}");
+                self.lfocus = p.reverse();
+            }
+        }
+
+        Ok(())
     }
 }
