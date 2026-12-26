@@ -10,6 +10,7 @@ use ratatui::{
     layout::Rect,
     widgets::{Block, Paragraph},
 };
+use regex::Regex;
 
 use crate::lambda::{
     path::LPath,
@@ -20,10 +21,27 @@ use crate::lambda::{
     },
 };
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug)]
+pub struct LogFilter {
+    pub level: Level,
+    pub topic: Option<Regex>,
+    pub msg: Option<Regex>,
+}
+
+impl LogFilter {
+    pub fn new() -> LogFilter {
+        LogFilter {
+            level: Level::Warn,
+            topic: Option::None,
+            msg: Option::None,
+        }
+    }
+}
+
+#[derive(Clone, Debug)]
 pub enum Page {
     Help,
-    Logs(Level, Option<String>),
+    Logs(LogFilter),
     Hist,
     Term(LPath),
 }
@@ -47,7 +65,7 @@ impl Page {
         _coff: usize,
     ) -> Result<()> {
         match self {
-            Self::Logs(level, filter) => render_logs(state, frame, &rect, block, *level, filter),
+            Self::Logs(filter) => render_logs(state, frame, &rect, block, filter),
             _ => {
                 let graph = Paragraph::new(format!("Page rendering not implemented: {self:?}"))
                     .block(block);
@@ -60,7 +78,7 @@ impl Page {
     pub fn to_name(&self) -> &str {
         match self {
             Self::Help => "Help",
-            Self::Logs(_, _) => "Logs",
+            Self::Logs(_) => "Logs",
             Self::Hist => "History",
             Self::Term(_) => "Term Analyzer",
         }
@@ -88,7 +106,7 @@ pub fn page_handle_keypress(state: &mut AppState, _: &AppEnv, key: &KeyEvent) ->
 pub fn parse_page_def(_: &AppState, tokens: &Vec<&str>) -> Result<(Page, usize)> {
     match tokens[0].to_lowercase().as_str() {
         "help" => Ok((Page::Help, 1)),
-        "logs" => Ok((Page::Logs(Level::Warn, Option::None), 1)),
+        "logs" => Ok((Page::Logs(LogFilter::new()), 1)),
         "hist" => Ok((Page::Hist, 1)),
         "term" => Ok((Page::Term(LPath::End), 1)),
         _ => bail!("parse_page_def: undefined page type: {}", tokens[0]),

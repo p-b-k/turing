@@ -60,7 +60,7 @@ impl Direction {
     }
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug)]
 pub enum Layout {
     Split(Direction, usize, Box<Layout>, Box<Layout>),
     Window(Page, usize, usize),

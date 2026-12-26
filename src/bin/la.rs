@@ -11,12 +11,13 @@ use std::{
 use color_eyre::eyre::Result;
 use ratatui::{
     DefaultTerminal, Frame,
-    layout::{Constraint, Direction, Layout},
+    layout::{Constraint, Direction as RatDir, Layout as RatLay},
 };
 
 use log::{Level, LevelFilter, error, warn};
 
 use turing::lambda::{
+    path::LPath,
     term::Term,
     tui::{
         cmdeditor::render_cmdstat_box,
@@ -26,12 +27,15 @@ use turing::lambda::{
             window::{get_window_aliases, get_window_commands},
         },
         command::Command,
+        layout::{Direction, Layout, RWPath},
         logs::{LALog, LogEntry, LogWriter, start_logger},
-        page::render_page_window,
+        page::{LogFilter, Page, render_page_window},
         state::{AppEnv, AppState, InputMode},
         termeditor::render_term_window,
     },
 };
+
+const DEMO_EXPR: &str = "(\\f.(\\x.f(xx))\\x.f(xx))N";
 
 fn main() -> color_eyre::Result<()> {
     color_eyre::install()?;
@@ -48,7 +52,7 @@ fn app(terminal: &mut DefaultTerminal) -> std::io::Result<()> {
     log::set_max_level(LevelFilter::Trace);
 
     // let mut state = AppState::demo();
-    let mut state = AppState::demo();
+    let mut state = AppState::new();
     let log_writer = LogWriter::from(Arc::clone(&state.logs), rx);
 
     let mut env = AppEnv::new();
@@ -101,8 +105,8 @@ fn app(terminal: &mut DefaultTerminal) -> std::io::Result<()> {
 }
 
 fn render(frame: &mut Frame, state: &AppState) -> Result<()> {
-    let [term_box, main_box, cmdstat_box] = Layout::default()
-        .direction(Direction::Vertical)
+    let [term_box, main_box, cmdstat_box] = RatLay::default()
+        .direction(RatDir::Vertical)
         .constraints([
             Constraint::Length(3),
             Constraint::Fill(1),
@@ -145,7 +149,24 @@ fn prepare_commands(env: &mut AppEnv) {
     }
 }
 
+fn prepare_session(state: &mut AppState) {
+    let mut filter = LogFilter::new();
+    filter.level = Level::Debug;
+
+    state.term = Term::parse(DEMO_EXPR).unwrap().as_ref().clone();
+    state.layout = Layout::Split(
+        Direction::North,
+        10,
+        Box::new(Layout::Window(Page::Logs(filter), 0, 0)),
+        Box::new(Layout::Window(Page::Term(LPath::End), 0, 0)),
+    );
+    state.lfocus = RWPath::Side(Box::new(RWPath::Start));
+}
+
 fn prepare_state(state: &mut AppState, env: &mut AppEnv) {
+    // Prepare Command Registry
+    prepare_session(state);
+
     // Prepare Command Registry
     prepare_commands(env);
 

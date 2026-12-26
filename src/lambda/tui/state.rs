@@ -11,7 +11,6 @@ use ratatui::style::Color;
 
 use crate::lambda::{
     dictionary::Dictionary,
-    path::LPath,
     term::Term,
     tui::{
         cmdeditor::cmd_handle_keypress,
@@ -22,8 +21,6 @@ use crate::lambda::{
         termeditor::term_handle_keypress,
     },
 };
-
-const DEMO_EXPR: &str = "(\\f.(\\x.f(xx))\\x.f(xx))N";
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum InputMode {
@@ -149,21 +146,6 @@ impl AppState {
             dict: Dictionary::new(),
             status: StateStatus::Clean,
         };
-
-        state
-    }
-
-    pub fn demo() -> AppState {
-        let mut state = AppState::new();
-
-        state.term = Term::parse(DEMO_EXPR).unwrap().as_ref().clone();
-        state.layout = Layout::Split(
-            Direction::North,
-            10,
-            Box::new(Layout::Window(Page::Logs(Level::Debug, Option::None), 0, 0)),
-            Box::new(Layout::Window(Page::Term(LPath::End), 0, 0)),
-        );
-        state.lfocus = RWPath::Side(Box::new(RWPath::Start));
 
         state
     }

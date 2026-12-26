@@ -10,23 +10,20 @@ use ratatui::{
     widgets::{Block, Row, Table, TableState},
 };
 
-use log::Level;
-
-use crate::lambda::tui::state::AppState;
+use crate::lambda::tui::{page::LogFilter, state::AppState};
 
 pub fn render_logs(
     state: &AppState,
     frame: &mut Frame,
     rect: &Rect,
     block: Block,
-    level: Level,
-    _filter: &Option<String>,
+    filter: &LogFilter,
 ) -> Result<()> {
     let highlight = Style::default().add_modifier(Modifier::BOLD);
     let mut table_state = TableState::default();
 
     let mut log_entries: Vec<Row> = Vec::new();
-    for x in &state.get_logs(rect.height as usize, |m| m.level <= level) {
+    for x in &state.get_logs(rect.height as usize, |m| m.level <= filter.level) {
         let icon = x.icon();
 
         let row = Row::new(vec![icon.to_string(), x.topic.clone(), x.msg.clone()]);

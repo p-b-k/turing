@@ -105,7 +105,12 @@ fn execute_command(state: &mut AppState, env: &AppEnv, line: &str) -> Result<()>
         }
         Option::Some(cmd) => {
             trace!("execute_command, {cmd_id} found");
-            (cmd.func)(&remainder, state)
+            // (cmd.func)(&remainder, state)
+            if cmd.applicable(&state) {
+                cmd.execute(state, &remainder)
+            } else {
+                bail!("Command [{cmd_id}] not applicable in this context")
+            }
         }
     }
 }
