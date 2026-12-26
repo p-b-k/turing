@@ -80,8 +80,12 @@ fn parse_open(state: &AppState, line: &String) -> Result<SplitParam> {
     // Get Direction
     let dir = Direction::parse(tokens[count])?;
 
-    let size_str = tokens[count + 1];
-    let size = size_str.to_string().parse::<usize>()?;
+    let size = if count < (tokens.len() - 1) {
+        let size_str = tokens[count + 1];
+        size_str.to_string().parse::<usize>()?
+    } else {
+        if dir.horizontal() { 20 } else { 4 }
+    };
 
     Ok(SplitParam { page, size, dir })
 }

@@ -217,7 +217,7 @@ impl AppState {
                 info!("move_focus: No focus to move to");
             }
             Option::Some(p) => {
-                info!("move_focus: Setting focus to {p:?}");
+                info!("move_focus: Setting focus to {:?}", p.reverse());
                 self.lfocus = p.reverse();
             }
         }

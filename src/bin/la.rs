@@ -74,6 +74,7 @@ fn app(terminal: &mut DefaultTerminal) -> std::io::Result<()> {
                     Option::Some(ke) => {
                         match state.mode.clone().handle_keypress(&ke, &mut state, &env) {
                             Err(e) => {
+                                error!("{e}");
                                 state.set_status(Level::Error, format!("{e}"));
                             }
                             Ok(_) => {
