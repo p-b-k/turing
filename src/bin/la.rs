@@ -22,8 +22,10 @@ use turing::lambda::{
         cmdeditor::render_cmdstat_box,
         cmds::{
             core::{get_core_aliases, get_core_commands},
+            logs::{get_log_aliases, get_log_commands},
             window::{get_window_aliases, get_window_commands},
         },
+        command::Command,
         logs::{LALog, LogEntry, LogWriter, start_logger},
         page::render_page_window,
         state::{AppEnv, AppState, InputMode},
@@ -120,31 +122,32 @@ fn render(frame: &mut Frame, state: &AppState) -> Result<()> {
     Ok(())
 }
 
+fn prepare_commands(env: &mut AppEnv) {
+    let command_initializers: Vec<fn() -> Vec<Command>> =
+        vec![get_core_commands, get_window_commands, get_log_commands];
+    let command_aliases: Vec<fn() -> Vec<(String, String)>> =
+        vec![get_core_aliases, get_window_aliases, get_log_aliases];
+
+    for vec_fun in command_initializers {
+        for c in vec_fun() {
+            if let Err(e) = env.reg.add(c, false) {
+                warn!("{e}");
+            }
+        }
+    }
+
+    for vec_fun in command_aliases {
+        for (a, c) in vec_fun() {
+            if let Err(e) = env.reg.alias(a.as_str(), c.as_str()) {
+                warn!("{e}");
+            }
+        }
+    }
+}
+
 fn prepare_state(state: &mut AppState, env: &mut AppEnv) {
-    // Populate Commands
-    for c in get_core_commands() {
-        if let Err(e) = env.reg.add(c, false) {
-            warn!("{e}");
-        }
-    }
-
-    for c in get_window_commands() {
-        if let Err(e) = env.reg.add(c, false) {
-            warn!("{e}");
-        }
-    }
-
-    for (a, c) in get_core_aliases() {
-        if let Err(e) = env.reg.alias(a.as_str(), c.as_str()) {
-            warn!("{e}");
-        }
-    }
-
-    for (a, c) in get_window_aliases() {
-        if let Err(e) = env.reg.alias(a.as_str(), c.as_str()) {
-            warn!("{e}");
-        }
-    }
+    // Prepare Command Registry
+    prepare_commands(env);
 
     // Process Arguments
     let args: Vec<String> = env::args().collect();
