@@ -42,10 +42,16 @@ impl Log for LALog {
         // TODO implement
         let msg = rec.args().to_string();
         let time = SystemTime::now();
+        let topic_str = rec.target().to_string();
+        let topic = match topic_str.rsplit("::").next() {
+            Option::Some(s) => s.to_string(),
+            Option::None => topic_str.clone(),
+        };
 
         let _ = self.tx.send(LogEntry {
             level: rec.level(),
             msg,
+            topic,
             time,
         });
     }
@@ -67,6 +73,7 @@ pub fn start_logger(logger: &LogWriter) {
 pub struct LogEntry {
     pub level: Level,
     pub time: SystemTime,
+    pub topic: String,
     pub msg: String,
 }
 

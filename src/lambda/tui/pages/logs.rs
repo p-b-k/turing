@@ -29,10 +29,14 @@ pub fn render_logs(
     for x in &state.get_logs(rect.height as usize, |m| m.level <= level) {
         let icon = x.icon();
 
-        let row = Row::new(vec![icon.to_string(), x.msg.clone()]);
+        let row = Row::new(vec![icon.to_string(), x.topic.clone(), x.msg.clone()]);
         log_entries.push(row);
     }
-    let width = [Constraint::Length(4), Constraint::Fill(1)];
+    let width = [
+        Constraint::Length(4),
+        Constraint::Length(16),
+        Constraint::Fill(1),
+    ];
 
     let table = Table::new(log_entries, width)
         .block(block)
