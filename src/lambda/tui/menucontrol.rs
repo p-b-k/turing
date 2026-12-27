@@ -2,15 +2,13 @@
 // Application Menu Control
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-use color_eyre::{eyre::Result, owo_colors::FgColorDisplay};
-use crossterm::event::KeyEvent;
+use color_eyre::eyre::Result;
+use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use ratatui::{
     Frame,
     layout::Rect,
-    prelude::Stylize,
-    style::{Color, Modifier, Style},
-    text::Line,
-    widgets::{Block, BorderType, Borders, List, ListState},
+    style::{Modifier, Style},
+    widgets::{Block, Borders, List, ListState},
 };
 
 use crate::lambda::tui::state::{AppEnv, AppState, InputMode};
@@ -58,9 +56,21 @@ pub fn render_menu_box(state: &AppState, frame: &mut Frame) -> Result<()> {
 pub fn menu_handle_keypress(
     state: &mut AppState,
     _: &AppEnv,
-    _key: &KeyEvent,
+    key: &KeyEvent,
     _index: usize,
 ) -> Result<()> {
-    state.mode = InputMode::Page;
+    match (key.code, key.modifiers) {
+        (KeyCode::Esc, KeyModifiers::NONE) => {
+            state.mode = InputMode::Page;
+        }
+        (KeyCode::Enter, KeyModifiers::NONE) => {
+            // Code to change focused panel to be as selected
+            state.mode = InputMode::Page;
+        }
+        _ => {
+            // Do Nothing
+        }
+    }
+
     Ok(())
 }

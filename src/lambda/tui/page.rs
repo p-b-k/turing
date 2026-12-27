@@ -98,6 +98,9 @@ pub fn page_handle_keypress(state: &mut AppState, _: &AppEnv, key: &KeyEvent) ->
         (KeyCode::Char('m'), KeyModifiers::NONE) => {
             state.mode = InputMode::Menu(0);
         }
+        (KeyCode::Char('w'), KeyModifiers::NONE) => {
+            state.cycle_focus(&true)?;
+        }
         _ => {
             // Do Nothing
         }

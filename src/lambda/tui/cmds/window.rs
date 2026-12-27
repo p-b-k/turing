@@ -47,8 +47,7 @@ pub fn get_window_commands() -> Vec<Command> {
         Command {
             id: "focus".to_string(),
             desc: "Move the focus from one window to another".to_string(),
-            func: Box::new(|line, state: &mut AppState| {
-                // let dir = parse_focus(state, line)?;
+            func: Box::new(|_, state: &mut AppState| {
                 exec_focus(state, true)?;
                 Ok(())
             }),

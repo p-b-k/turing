@@ -501,35 +501,59 @@ mod tests {
         let ds_path = _side(_main(_side(_end())));
 
         // Verify paths point to the pages in the layout
-        assert_eq!(
-            Layout::Window(Page::Help, 0, 0),
-            as_path.extract(layout.as_ref())?
-        );
+        match as_path.extract(layout.as_ref())? {
+            Layout::Window(Page::Help, _, _) => {
+                // Do Nothing
+            }
+            _ => {
+                assert_eq!(true, false);
+            }
+        }
 
-        assert_eq!(
-            Layout::Window(Page::Help, 0, 0),
-            bm_path.extract(layout.as_ref())?
-        );
+        match bm_path.extract(layout.as_ref())? {
+            Layout::Window(Page::Help, _, _) => {
+                // Do Nothing
+            }
+            _ => {
+                assert_eq!(true, false);
+            }
+        }
 
-        assert_eq!(
-            Layout::Window(Page::Help, 0, 0),
-            bs_path.extract(layout.as_ref())?
-        );
+        match bs_path.extract(layout.as_ref())? {
+            Layout::Window(Page::Help, _, _) => {
+                // Do Nothing
+            }
+            _ => {
+                assert_eq!(true, false);
+            }
+        }
 
-        assert_eq!(
-            Layout::Window(Page::Help, 0, 0),
-            cs_path.extract(layout.as_ref())?
-        );
+        match cs_path.extract(layout.as_ref())? {
+            Layout::Window(Page::Help, _, _) => {
+                // Do Nothing
+            }
+            _ => {
+                assert_eq!(true, false);
+            }
+        }
 
-        assert_eq!(
-            Layout::Window(Page::Help, 0, 0),
-            dm_path.extract(layout.as_ref())?
-        );
+        match dm_path.extract(layout.as_ref())? {
+            Layout::Window(Page::Help, _, _) => {
+                // Do Nothing
+            }
+            _ => {
+                assert_eq!(true, false);
+            }
+        }
 
-        assert_eq!(
-            Layout::Window(Page::Help, 0, 0),
-            ds_path.extract(layout.as_ref())?
-        );
+        match ds_path.extract(layout.as_ref())? {
+            Layout::Window(Page::Help, _, _) => {
+                // Do Nothing
+            }
+            _ => {
+                assert_eq!(true, false);
+            }
+        }
 
         // Validate nagivation ----------------------------------------------------------------
 

@@ -6,7 +6,7 @@ use std::sync::{Arc, Mutex};
 
 use color_eyre::eyre::{Result, bail};
 use crossterm::event::KeyEvent;
-use log::{Level, info, warn};
+use log::{Level, trace, warn};
 use ratatui::style::Color;
 
 use crate::lambda::{
@@ -207,11 +207,14 @@ impl AppState {
     pub fn cycle_focus(&mut self, _forward: &bool) -> Result<()> {
         let pages = self.layout.pages()?;
 
-        info!("AppState::cycle_focus: pages = {pages:?}");
+        trace!("AppState::cycle_focus: pages = {pages:?}");
+
         let mut index = 0;
         while pages[index] != self.lfocus {
             index = index + 1;
         }
+
+        trace!("AppState::cycle_focus: after matching, index = {index}");
 
         let path = if index < pages.len() - 1 {
             pages[index + 1].clone()

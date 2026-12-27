@@ -48,7 +48,7 @@ pub fn get_log_commands() -> Vec<Command> {
         Command {
             id: "clear-logs".to_string(),
             desc: "clean out the logs".to_string(),
-            func: Box::new(|line, state: &mut AppState| state.clear_logs()),
+            func: Box::new(|_, state: &mut AppState| state.clear_logs()),
 
             apt: Box::new(|state: &AppState| match &state.selected_window() {
                 Ok(Layout::Window(Page::Logs(_), _, _)) => Ok(true),
