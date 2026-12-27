@@ -15,8 +15,9 @@ use crate::lambda::{
     tui::{
         cmdeditor::cmd_handle_keypress,
         command::CommandReg,
-        layout::{Direction, Layout, RWPath},
+        layout::{Layout, RWPath},
         logs::LogEntry,
+        menucontrol::menu_handle_keypress,
         page::{Page, page_handle_keypress},
         termeditor::term_handle_keypress,
     },
@@ -68,6 +69,9 @@ impl InputMode {
             }
             Self::Page => {
                 page_handle_keypress(state, env, key)?;
+            }
+            Self::Menu(index) => {
+                menu_handle_keypress(state, env, key, index)?;
             }
             _ => {
                 warn!("handle_keypress: not implemented for {}", self.to_name());
@@ -156,6 +160,14 @@ impl AppState {
         Ok(())
     }
 
+    pub fn clear_logs(&mut self) -> Result<()> {
+        let mut vec = self.logs.lock().unwrap();
+
+        vec.clear();
+
+        Ok(())
+    }
+
     pub fn get_logs<F>(&self, max: usize, filter: F) -> Vec<LogEntry>
     where
         F: Fn(&LogEntry) -> bool,
@@ -192,17 +204,22 @@ impl AppState {
         self.status = StateStatus::Message(level, msg);
     }
 
-    pub fn move_focus(&mut self, dir: &Direction) -> Result<()> {
-        match self.layout.get_next_focus(&self.lfocus, dir)? {
-            Option::None => {
-                // Do Nothing
-                info!("move_focus: No focus to move to");
-            }
-            Option::Some(p) => {
-                info!("move_focus: Setting focus to {:?}", p.reverse());
-                self.lfocus = p.reverse();
-            }
+    pub fn cycle_focus(&mut self, _forward: &bool) -> Result<()> {
+        let pages = self.layout.pages()?;
+
+        info!("AppState::cycle_focus: pages = {pages:?}");
+        let mut index = 0;
+        while pages[index] != self.lfocus {
+            index = index + 1;
         }
+
+        let path = if index < pages.len() - 1 {
+            pages[index + 1].clone()
+        } else {
+            pages[0].clone()
+        };
+
+        self.lfocus = path;
 
         Ok(())
     }

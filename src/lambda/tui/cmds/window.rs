@@ -48,8 +48,8 @@ pub fn get_window_commands() -> Vec<Command> {
             id: "focus".to_string(),
             desc: "Move the focus from one window to another".to_string(),
             func: Box::new(|line, state: &mut AppState| {
-                let dir = parse_focus(state, line)?;
-                exec_focus(state, dir)?;
+                // let dir = parse_focus(state, line)?;
+                exec_focus(state, true)?;
                 Ok(())
             }),
 
@@ -151,22 +151,17 @@ pub fn get_window_aliases() -> Vec<(String, String)> {
     vec![]
 }
 
-fn parse_focus(_: &AppState, line: &String) -> Result<Direction> {
-    let tokens: Vec<&str> = line.split(" ").collect();
+// fn parse_focus(_: &AppState, line: &String) -> Result<Direction> {
+//     let tokens: Vec<&str> = line.split(" ").collect();
+//     if tokens.len() < 1 {
+//         bail!("split: not enough parameters ({})", tokens.len());
+//     }
+//     let dir = Direction::parse(tokens[0])?;
+//     Ok(dir)
+// }
 
-    if tokens.len() < 1 {
-        bail!("split: not enough parameters ({})", tokens.len());
-    }
-
-    let dir = Direction::parse(tokens[0])?;
-
-    Ok(dir)
-}
-
-fn exec_focus(state: &mut AppState, param: Direction) -> Result<()> {
+fn exec_focus(state: &mut AppState, param: bool) -> Result<()> {
     info!("exec_focus: Setting focus to {param:?}");
-
-    state.move_focus(&param)?;
-
+    state.cycle_focus(&param)?;
     Ok(())
 }

@@ -45,6 +45,18 @@ pub fn get_log_commands() -> Vec<Command> {
                 Err(e) => bail!("{e}"),
             }),
         },
+        Command {
+            id: "clear-logs".to_string(),
+            desc: "clean out the logs".to_string(),
+            func: Box::new(|line, state: &mut AppState| state.clear_logs()),
+
+            apt: Box::new(|state: &AppState| match &state.selected_window() {
+                Ok(Layout::Window(Page::Logs(_), _, _)) => Ok(true),
+                Ok(Layout::Window(_, _, _)) => Ok(false),
+                Ok(Layout::Split(_, _, _, _)) => Ok(false),
+                Err(e) => bail!("{e}"),
+            }),
+        },
     ]
 }
 
@@ -89,6 +101,7 @@ fn exec_level(state: &mut AppState, param: Level) -> Result<()> {
 fn parse_filter(_: &AppState, _line: &String) -> Result<LogFilter> {
     bail!("parse_filter: not implemented")
 }
+
 fn exec_filter(_state: &mut AppState, _param: LogFilter) -> Result<()> {
     bail!("exec_filter: not implemented")
 }

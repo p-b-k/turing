@@ -29,6 +29,7 @@ use turing::lambda::{
         command::Command,
         layout::{Direction, Layout, RWPath},
         logs::{LALog, LogEntry, LogWriter, start_logger},
+        menucontrol::render_menu_box,
         page::{LogFilter, Page, render_page_window},
         state::{AppEnv, AppState, InputMode},
         termeditor::render_term_window,
@@ -122,6 +123,9 @@ fn render(frame: &mut Frame, state: &AppState) -> Result<()> {
 
     // Render Status
     render_cmdstat_box(&state, frame, &cmdstat_box)?;
+
+    // Render Menu
+    render_menu_box(&state, frame)?;
 
     Ok(())
 }

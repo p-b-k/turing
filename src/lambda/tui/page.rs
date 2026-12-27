@@ -85,7 +85,7 @@ impl Page {
     }
 }
 
-pub fn page_handle_keypress(state: &mut AppState, _: &AppEnv, key: &KeyEvent) -> Result {
+pub fn page_handle_keypress(state: &mut AppState, _: &AppEnv, key: &KeyEvent) -> Result<()> {
     match (key.code, key.modifiers) {
         (KeyCode::Char(':'), KeyModifiers::NONE) => {
             state.mode = InputMode::Cmd("".to_string(), 0);
@@ -94,6 +94,9 @@ pub fn page_handle_keypress(state: &mut AppState, _: &AppEnv, key: &KeyEvent) ->
             let tstring = format!("{}", state.term);
             let len = tstring.chars().count();
             state.mode = InputMode::Term(tstring.clone(), tstring, len);
+        }
+        (KeyCode::Char('m'), KeyModifiers::NONE) => {
+            state.mode = InputMode::Menu(0);
         }
         _ => {
             // Do Nothing

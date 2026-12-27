@@ -214,55 +214,85 @@ impl Layout {
 
     pub fn get_next_focus(&self, from: &RWPath, dir: &Direction) -> Result<Option<WPath>> {
         info!("Layout::get_next_focus: from = {from:?}, dir = {dir:?}");
-        match move_new_focus(self, from, dir, &RWPath::Start)? {
-            Option::Some(p) => Ok(Some(p.reverse())),
-            Option::None => {
-                info!("No way to go {dir:?} from {:?}", from.reverse());
-                Ok(None)
-            }
+        match from {
+            RWPath::Start => Ok(None),
+            RWPath::Main(next) => match move_new_focus(self, true, from, dir, next.as_ref())? {
+                Option::Some(p) => Ok(Some(p.reverse())),
+                Option::None => {
+                    info!(
+                        "get_next_focus: No way to go {dir:?} from {:?}",
+                        from.reverse()
+                    );
+                    Ok(None)
+                }
+            },
+            RWPath::Side(next) => match move_new_focus(self, false, from, dir, next.as_ref())? {
+                Option::Some(p) => Ok(Some(p.reverse())),
+                Option::None => {
+                    info!(
+                        "get_next_focus: No way to go {dir:?} from {:?}",
+                        from.reverse()
+                    );
+                    Ok(None)
+                }
+            },
         }
     }
 
-    fn prev_slice(&self, from: &RWPath, dir: &Direction) -> Result<Option<RWPath>> {
-        let layout = from.reverse().extract(self)?;
-        info!("prev_slice: dir = {dir:?}, from = {from:?}, layout = {layout:?}");
+    // fn prev_slice(&self, from: &RWPath, dir: &Direction) -> Result<Option<RWPath>> {
+    //     let layout = from.reverse().extract(self)?;
+    //     info!("prev_slice: dir = {dir:?}, from = {from:?}, layout = {layout:?}");
 
-        match (from, &layout) {
-            (RWPath::Start, Layout::Window(_, _, _)) => Ok(None),
-            (RWPath::Start, _) => {
-                // bail!("Layout;:prev_slice: Can't get here (a) ({from:?}, {layout})")
-                Ok(Some(from.clone()))
-            }
-            (RWPath::Main(_), Layout::Window(_, _, _)) => {
-                bail!("Layout;:prev_slice: Can't get here (b) ({from:?}, {layout})")
-            }
-            (RWPath::Main(next), Layout::Split(layout_dir, _, _, _)) => {
-                if layout_dir.horizontal() == dir.horizontal() {
-                    Ok(Some(from.clone()))
-                } else {
-                    self.prev_slice(next, dir)
-                }
-            }
-            (RWPath::Side(_), Layout::Window(_, _, _)) => {
-                bail!("Layout;:prev_slice: Can't get here (c) ({from:?}, {layout})")
-            }
-            (RWPath::Side(next), Layout::Split(layout_dir, _, _, _)) => {
-                if layout_dir.horizontal() == dir.horizontal() {
-                    Ok(Some(from.clone()))
-                } else {
-                    self.prev_slice(next, dir)
-                }
-            }
-        }
-    }
+    //     match (from, &layout) {
+    //         (RWPath::Start, Layout::Window(_, _, _)) => {
+    //             warn!("prev_slice: can't get here");
+    //             Ok(None)
+    //         }
+    //         (RWPath::Start, Layout::Split(d, _, _, _)) => {
+    //             if d.horizontal() == dir.horizontal() {
+    //                 info!("prev_slice: root, same direction orientation");
+    //                 if d == dir {
+    //                     info!("prev_slice: root, same direction");
+    //                     Ok(None)
+    //                 } else {
+    //                     info!("prev_slice: root, different directions");
+    //                     Ok(None)
+    //                 }
+    //             } else {
+    //                 info!("prev_slice: root, different direction orientations");
+    //                 Ok(None)
+    //             }
+    //         }
+    //         (RWPath::Main(_), Layout::Window(_, _, _)) => {
+    //             bail!("Layout;:prev_slice: Can't get here (b) ({from:?}, {layout})")
+    //         }
+    //         (RWPath::Main(next), Layout::Split(layout_dir, _, _, _)) => {
+    //             if layout_dir.horizontal() == dir.horizontal() {
+    //                 Ok(Some(from.clone()))
+    //             } else {
+    //                 self.prev_slice(next, dir)
+    //             }
+    //         }
+    //         (RWPath::Side(_), Layout::Window(_, _, _)) => {
+    //             bail!("Layout;:prev_slice: Can't get here (c) ({from:?}, {layout})")
+    //         }
+    //         (RWPath::Side(next), Layout::Split(layout_dir, _, _, _)) => {
+    //             if layout_dir.horizontal() == dir.horizontal() {
+    //                 Ok(Some(from.clone()))
+    //             } else {
+    //                 self.prev_slice(next, dir)
+    //             }
+    //         }
+    //     }
+    // }
 
-    fn edge_window(&self, from: &RWPath, dir: &Direction, path: &RWPath) -> Result<Option<RWPath>> {
+    fn edge_window(&self, from: &RWPath, dir: &Direction) -> Result<Option<RWPath>> {
         let layout = from.reverse().extract(self)?;
         match layout {
             Layout::Window(_, _, _) => Ok(Some(from.clone())),
             Layout::Split(layout_dir, _, _main, _side) => {
                 info!(
-                    "edge_window: dir = {dir:?} ({}), layout dir = {layout_dir:?} ({}), path = {path:?}",
+                    "edge_window: dir = {dir:?} ({}), layout dir = {layout_dir:?} ({}), from = {from:?}",
                     dir.horizontal(),
                     layout_dir.horizontal()
                 );
@@ -271,8 +301,30 @@ impl Layout {
                     bail!("Layout::edge_window: Not Implemented {from:?}")
                 } else {
                     info!("edge_window: different orientation");
-                    bail!("Layout::edge_window: Not Implemented {from:?}")
+                    self.edge_window(&RWPath::Main(Box::new(from.clone())), dir)
                 }
+            }
+        }
+    }
+
+    pub fn pages(&self) -> Result<Vec<RWPath>> {
+        let mut vec = Vec::new();
+
+        self.add_pages(&RWPath::Start, &mut vec)?;
+
+        Ok(vec)
+    }
+
+    fn add_pages(&self, path: &RWPath, vec: &mut Vec<RWPath>) -> Result<()> {
+        match &self {
+            Layout::Window(_, _, _) => {
+                vec.push(path.clone());
+                Ok(())
+            }
+            Layout::Split(_, _, m, s) => {
+                m.add_pages(&RWPath::Main(Box::new(path.clone())), vec)?;
+                s.add_pages(&RWPath::Side(Box::new(path.clone())), vec)?;
+                Ok(())
             }
         }
     }
@@ -280,6 +332,7 @@ impl Layout {
 
 fn move_new_focus(
     layout: &Layout,
+    main: bool,
     from: &RWPath,
     dir: &Direction,
     current: &RWPath,
@@ -288,22 +341,48 @@ fn move_new_focus(
     match from {
         RWPath::Start => {
             info!("move_new_focus: from = Start, returning current");
-            Ok(Some(current.clone()))
+            let path = if main {
+                RWPath::Side(Box::new(from.clone()))
+            } else {
+                RWPath::Main(Box::new(from.clone()))
+            };
+
+            layout.edge_window(&path, dir)
         }
         RWPath::Main(next) => {
-            info!("move_new_focus: from = Main, returning recursing");
-            match layout.prev_slice(next, dir)? {
-                Option::None => Ok(Option::None),
-                Option::Some(p) => layout.edge_window(&p, &dir.opposite(), next),
+            info!("move_new_focus: calling ingorable_split");
+            if ignorable_split(layout, next, dir, main)? {
+                info!("move_new_focus: from = Main, returning recursing from Main");
+                move_new_focus(layout, true, next, dir, current)
+            } else {
+                layout.edge_window(&RWPath::Side(next.clone()), dir)
             }
         }
         RWPath::Side(next) => {
-            info!("move_new_focus: from = Side, returning recursing");
-            match layout.prev_slice(next, dir)? {
-                Option::None => Ok(Option::None),
-                Option::Some(p) => layout.edge_window(&p, &dir.opposite(), next),
+            info!("move_new_focus: calling ingorable_split from Side");
+            if ignorable_split(layout, next, dir, main)? {
+                info!("move_new_focus: from = Side, returning recursing");
+                move_new_focus(layout, false, next, dir, current)
+            } else {
+                layout.edge_window(&RWPath::Side(next.clone()), dir)
             }
         }
+    }
+}
+
+fn ignorable_split(layout: &Layout, path: &RWPath, dir: &Direction, main: bool) -> Result<bool> {
+    info!("ignorable_split: path = {path:?}, dir = {dir:?}, main = {main}");
+    let frame = path.reverse().extract(layout)?;
+    info!("ignorable_split: frame = {frame}");
+    match &frame {
+        Layout::Split(d, _, _, _) => {
+            if d.horizontal() == dir.horizontal() {
+                Ok(main == (dir == d))
+            } else {
+                Ok(true)
+            }
+        }
+        _ => bail!("ignorable_split: can't get here"),
     }
 }
 

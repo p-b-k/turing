@@ -3,6 +3,7 @@ pub mod cmds;
 pub mod command;
 pub mod layout;
 pub mod logs;
+pub mod menucontrol;
 pub mod page;
 pub mod pages;
 pub mod state;
