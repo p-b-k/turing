@@ -141,7 +141,6 @@ impl AppState {
         let state = AppState {
             cfg: AppConfig::default(),
             term: Term::parse("x").unwrap().as_ref().clone(),
-            // tfocus: LPath::End,
             layout: Layout::Window(Page::Help, 0, 0),
             lfocus: RWPath::Start,
             mode: InputMode::Page,
@@ -190,6 +189,28 @@ impl AppState {
         }
 
         out
+    }
+
+    pub fn update_split_size(&mut self, path: &RWPath, amount: i32) -> Result<()> {
+        // TODO
+        let old_split = path.reverse().extract(&self.layout)?;
+        let new_split = match &old_split {
+            Layout::Window(_, _, _) => {
+                bail!("update_split_size: can't get here");
+            }
+            Layout::Split(dir, size, main, side) => {
+                let bound_amount: usize = if *size as i32 + amount < 0 {
+                    0
+                } else {
+                    (*size as i32 + amount) as usize
+                };
+                Layout::Split(dir.clone(), bound_amount, main.clone(), side.clone())
+            }
+        };
+
+        self.layout = self.layout.replace_at(path, &new_split)?;
+
+        Ok(())
     }
 
     pub fn selected_window(&self) -> Result<Layout> {

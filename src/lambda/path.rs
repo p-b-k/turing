@@ -90,6 +90,21 @@ impl LPath {
             Ok(path)
         }
     }
+
+    pub fn reverse(&self) -> RPath {
+        Self::reverse_walk(&self, RPath::Start)
+    }
+
+    fn reverse_walk(&self, sofar: RPath) -> RPath {
+        // eprintln!("reverse_walk: sofar = {sofar}");
+        match &self {
+            Self::End => sofar,
+            Self::Left(prev) => prev.reverse_walk(RPath::Left(Box::new(sofar))),
+            Self::Right(prev) => prev.reverse_walk(RPath::Right(Box::new(sofar))),
+            Self::Body(prev) => prev.reverse_walk(RPath::Body(Box::new(sofar))),
+            Self::Var => sofar,
+        }
+    }
 }
 
 fn as_string(path: &LPath) -> String {

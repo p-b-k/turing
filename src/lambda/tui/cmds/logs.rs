@@ -4,12 +4,12 @@
 
 use crate::lambda::tui::{
     command::Command,
-    layout::{Layout, RWPath},
+    layout::Layout,
     page::{LogFilter, Page},
     state::AppState,
 };
 use color_eyre::eyre::{Result, bail};
-use log::{Level, info};
+use log::Level;
 
 pub fn get_log_commands() -> Vec<Command> {
     vec![
@@ -90,9 +90,7 @@ fn exec_level(state: &mut AppState, param: Level) -> Result<()> {
 
     // info!("old page = {:?}", state.selected_window()?);
     // info!("new page = {new_page:?}");
-    state.layout = state
-        .layout
-        .replace_at(&state.lfocus, &RWPath::Start, &new_page)?;
+    state.layout = state.layout.replace_at(&state.lfocus, &new_page)?;
     // info!("now page = {:?}", state.selected_window()?);
 
     Ok(())

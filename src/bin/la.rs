@@ -116,7 +116,7 @@ fn render(frame: &mut Frame, state: &AppState) -> Result<()> {
         .areas(frame.area());
 
     // Render page
-    render_page_window(&state, frame, main_box)?;
+    render_page_window(&state, frame, main_box);
 
     // Render lambda term
     render_term_window(&state, frame, &term_box)?;

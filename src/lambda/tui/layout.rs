@@ -162,7 +162,11 @@ impl Layout {
         }
     }
 
-    pub fn replace_at(&self, path: &RWPath, rpath: &RWPath, layout: &Layout) -> Result<Layout> {
+    pub fn replace_at(&self, path: &RWPath, layout: &Layout) -> Result<Layout> {
+        self.rec_replace_at(path, &RWPath::Start, layout)
+    }
+
+    pub fn rec_replace_at(&self, path: &RWPath, rpath: &RWPath, layout: &Layout) -> Result<Layout> {
         if rpath == path {
             Ok(layout.clone())
         } else {
@@ -171,12 +175,12 @@ impl Layout {
                 Layout::Split(d, a, m, s) => Ok(Layout::Split(
                     d.clone(),
                     a.clone(),
-                    Box::new(m.as_ref().replace_at(
+                    Box::new(m.as_ref().rec_replace_at(
                         path,
                         &RWPath::Main(Box::new(rpath.clone())),
                         layout,
                     )?),
-                    Box::new(s.as_ref().replace_at(
+                    Box::new(s.as_ref().rec_replace_at(
                         path,
                         &RWPath::Side(Box::new(rpath.clone())),
                         layout,

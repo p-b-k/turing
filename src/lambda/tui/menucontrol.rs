@@ -15,7 +15,7 @@ use ratatui::{
 use crate::lambda::{
     path::LPath,
     tui::{
-        layout::{Direction, Layout, RWPath, WPath},
+        layout::{Direction, Layout, WPath},
         page::{LogFilter, Page},
         state::{AppEnv, AppState, InputMode},
     },
@@ -174,11 +174,9 @@ pub fn menu_handle_keypress(
             // Code to change focused panel to be as selected
             state.mode = InputMode::Page;
             let page = page_from_index(index)?;
-            state.layout = state.layout.replace_at(
-                &state.lfocus,
-                &RWPath::Start,
-                &Layout::Window(page, 0, 0),
-            )?;
+            state.layout = state
+                .layout
+                .replace_at(&state.lfocus, &Layout::Window(page, 0, 0))?;
         }
         (KeyCode::Char('j'), KeyModifiers::NONE) => {
             state.mode = InputMode::Menu(increase_menu_selection(index, 1))
