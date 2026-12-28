@@ -4,7 +4,7 @@
 
 use color_eyre::eyre::{Result, bail};
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
-use log::{Level, info};
+use log::Level;
 use ratatui::{
     Frame,
     layout::Rect,
@@ -75,12 +75,12 @@ impl Page {
         }
     }
 
-    pub fn to_name(&self) -> &str {
+    pub fn to_name(&self) -> String {
         match self {
-            Self::Help => "Help",
-            Self::Logs(_) => "Logs",
-            Self::Hist => "History",
-            Self::Term(_) => "Term Analyzer",
+            Self::Help => "Help".to_string(),
+            Self::Logs(f) => format!("Logs [{:?}]", f.level),
+            Self::Hist => "History".to_string(),
+            Self::Term(_) => "Term Analyzer".to_string(),
         }
     }
 }
@@ -96,9 +96,9 @@ pub fn page_handle_keypress(state: &mut AppState, _: &AppEnv, key: &KeyEvent) ->
             state.mode = InputMode::Term(tstring.clone(), tstring, len);
         }
         (KeyCode::Char('m'), KeyModifiers::NONE) => {
-            info!("Pressed 'm', opening menu");
+            // info!("Pressed 'm', opening menu");
             state.mode = InputMode::Menu(0);
-            info!("Pressed state.mode now {:?}", state.mode);
+            // info!("Pressed state.mode now {:?}", state.mode);
         }
         (KeyCode::Tab, KeyModifiers::NONE) => {
             state.cycle_focus(&true)?;
@@ -108,7 +108,7 @@ pub fn page_handle_keypress(state: &mut AppState, _: &AppEnv, key: &KeyEvent) ->
         }
         _ => {
             // Do Nothing
-            info!("Pressed {key:?}");
+            // info!("Pressed {key:?}");
         }
     }
 

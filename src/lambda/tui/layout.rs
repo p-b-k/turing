@@ -137,7 +137,7 @@ impl Layout {
                 } else {
                     state.cfg.main_fg
                 };
-                let page_name = page.to_name();
+                let page_name = format!(" {} ", page.to_name());
                 let block = get_block(state, page)
                     .bg(state.cfg.main_bg)
                     .borders(Borders::ALL)

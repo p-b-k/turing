@@ -88,12 +88,12 @@ fn exec_level(state: &mut AppState, param: Level) -> Result<()> {
         _ => bail!("exec_level: apt failure, incorrect context"),
     };
 
-    info!("old page = {:?}", state.selected_window()?);
-    info!("new page = {new_page:?}");
+    // info!("old page = {:?}", state.selected_window()?);
+    // info!("new page = {new_page:?}");
     state.layout = state
         .layout
         .replace_at(&state.lfocus, &RWPath::Start, &new_page)?;
-    info!("now page = {:?}", state.selected_window()?);
+    // info!("now page = {:?}", state.selected_window()?);
 
     Ok(())
 }

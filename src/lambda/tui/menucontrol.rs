@@ -4,7 +4,6 @@
 
 use color_eyre::eyre::{Result, bail};
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
-use log::debug;
 use ratatui::{
     Frame,
     layout::Rect,
@@ -106,8 +105,6 @@ fn get_focus_rect(
     width: u16,
     height: u16,
 ) -> Result<Rect> {
-    debug!("get_focus_rect: x = {x}, y = {y}, width = {width}, height = {height}");
-
     match (focus, layout) {
         (WPath::End, _) => Ok(Rect {
             x,
@@ -115,64 +112,48 @@ fn get_focus_rect(
             width,
             height,
         }),
-        (WPath::Main(next), Layout::Split(Direction::North, size, main, _)) => {
-            debug!("get_focus_rect: Main, North, adjusting y and height");
-            get_focus_rect(
-                main,
-                next.as_ref(),
-                x,
-                y + *size as u16,
-                width,
-                height - *size as u16,
-            )
-        }
+        (WPath::Main(next), Layout::Split(Direction::North, size, main, _)) => get_focus_rect(
+            main,
+            next.as_ref(),
+            x,
+            y + *size as u16,
+            width,
+            height - *size as u16,
+        ),
         (WPath::Main(next), Layout::Split(Direction::South, size, main, _)) => {
-            debug!("get_focus_rect: Main, South, adjusting height");
             get_focus_rect(main, next, x, y, width, height - (height - *size as u16))
         }
         (WPath::Main(next), Layout::Split(Direction::East, size, main, _)) => {
-            debug!("get_focus_rect: Main, East, adjusting width");
             get_focus_rect(main, next, x, y, width - *size as u16, height)
         }
-        (WPath::Main(next), Layout::Split(Direction::West, size, main, _)) => {
-            debug!("get_focus_rect: Main, West, adjusting x and width");
-            get_focus_rect(
-                main,
-                next,
-                x + *size as u16,
-                y,
-                width - *size as u16,
-                height,
-            )
-        }
+        (WPath::Main(next), Layout::Split(Direction::West, size, main, _)) => get_focus_rect(
+            main,
+            next,
+            x + *size as u16,
+            y,
+            width - *size as u16,
+            height,
+        ),
         (WPath::Side(next), Layout::Split(Direction::North, size, _, side)) => {
-            debug!("get_focus_rect: Side, North, adjusting height");
             get_focus_rect(side, next, x, y, width, *size as u16)
         }
-        (WPath::Side(next), Layout::Split(Direction::South, size, _, side)) => {
-            debug!("get_focus_rect: Side, South, adjusting y and height");
-            get_focus_rect(
-                side,
-                next,
-                x,
-                y + (height - *size as u16),
-                width,
-                *size as u16,
-            )
-        }
-        (WPath::Side(next), Layout::Split(Direction::East, size, _, side)) => {
-            debug!("get_focus_rect: Side, East, adjusting width");
-            get_focus_rect(
-                side,
-                next,
-                x + (width - *size as u16),
-                y,
-                width - *size as u16,
-                height,
-            )
-        }
+        (WPath::Side(next), Layout::Split(Direction::South, size, _, side)) => get_focus_rect(
+            side,
+            next,
+            x,
+            y + (height - *size as u16),
+            width,
+            *size as u16,
+        ),
+        (WPath::Side(next), Layout::Split(Direction::East, size, _, side)) => get_focus_rect(
+            side,
+            next,
+            x + (width - *size as u16),
+            y,
+            width - *size as u16,
+            height,
+        ),
         (WPath::Side(next), Layout::Split(Direction::West, size, _, side)) => {
-            debug!("get_focus_rect: Side, West, adjusting x and width");
             get_focus_rect(side, next, x, y, width - *size as u16, height)
         }
         (path, layout) => bail!("Invalid path, layout combo ({path:?}, {layout})"),

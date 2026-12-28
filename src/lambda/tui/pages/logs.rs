@@ -7,7 +7,7 @@ use ratatui::{
     Frame,
     layout::{Constraint, Rect},
     style::{Modifier, Style},
-    widgets::{Block, Row, Table, TableState},
+    widgets::{Block, Clear, Row, Table, TableState},
 };
 
 use crate::lambda::tui::{page::LogFilter, state::AppState};
@@ -40,6 +40,7 @@ pub fn render_logs(
         // .highlight_symbol(select_indicator)
         .row_highlight_style(highlight);
 
+    frame.render_widget(Clear, *rect);
     frame.render_stateful_widget(&table, *rect, &mut table_state);
 
     Ok(())
