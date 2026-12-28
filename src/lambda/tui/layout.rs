@@ -450,7 +450,7 @@ fn render_split(
 }
 
 fn get_block<'a>(_state: &AppState, _page: &Page) -> Block<'a> {
-    Block::new()
+    Block::default()
 }
 
 #[cfg(test)]

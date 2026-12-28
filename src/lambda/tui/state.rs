@@ -204,7 +204,7 @@ impl AppState {
         self.status = StateStatus::Message(level, msg);
     }
 
-    pub fn cycle_focus(&mut self, _forward: &bool) -> Result<()> {
+    pub fn cycle_focus(&mut self, forward: &bool) -> Result<()> {
         let pages = self.layout.pages()?;
 
         trace!("AppState::cycle_focus: pages = {pages:?}");
@@ -216,10 +216,18 @@ impl AppState {
 
         trace!("AppState::cycle_focus: after matching, index = {index}");
 
-        let path = if index < pages.len() - 1 {
-            pages[index + 1].clone()
+        let path = if *forward {
+            if index < pages.len() - 1 {
+                pages[index + 1].clone()
+            } else {
+                pages[0].clone()
+            }
         } else {
-            pages[0].clone()
+            if index == 0 {
+                pages[pages.len() - 1].clone()
+            } else {
+                pages[index - 1].clone()
+            }
         };
 
         self.lfocus = path;

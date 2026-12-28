@@ -4,7 +4,7 @@
 
 use color_eyre::eyre::{Result, bail};
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
-use log::Level;
+use log::{Level, info};
 use ratatui::{
     Frame,
     layout::Rect,
@@ -96,13 +96,19 @@ pub fn page_handle_keypress(state: &mut AppState, _: &AppEnv, key: &KeyEvent) ->
             state.mode = InputMode::Term(tstring.clone(), tstring, len);
         }
         (KeyCode::Char('m'), KeyModifiers::NONE) => {
+            info!("Pressed 'm', opening menu");
             state.mode = InputMode::Menu(0);
+            info!("Pressed state.mode now {:?}", state.mode);
         }
-        (KeyCode::Char('w'), KeyModifiers::NONE) => {
+        (KeyCode::Tab, KeyModifiers::NONE) => {
             state.cycle_focus(&true)?;
+        }
+        (KeyCode::BackTab, KeyModifiers::SHIFT) => {
+            state.cycle_focus(&false)?;
         }
         _ => {
             // Do Nothing
+            info!("Pressed {key:?}");
         }
     }
 
