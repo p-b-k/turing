@@ -3,6 +3,7 @@
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 use color_eyre::eyre::Result;
+use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use ratatui::{
     Frame,
     layout::{Constraint, Rect},
@@ -42,6 +43,19 @@ pub fn render_logs(
 
     frame.render_widget(Clear, *rect);
     frame.render_stateful_widget(&table, *rect, &mut table_state);
+
+    Ok(())
+}
+
+pub fn handle_log_keypress(state: &mut AppState, key: &KeyEvent) -> Result<()> {
+    match (key.code, key.modifiers) {
+        (KeyCode::Char('l'), KeyModifiers::CONTROL) => {
+            state.clear_logs()?;
+        }
+        _ => {
+            // Do Nothing
+        }
+    }
 
     Ok(())
 }

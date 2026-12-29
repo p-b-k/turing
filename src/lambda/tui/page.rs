@@ -16,8 +16,11 @@ use crate::lambda::{
     path::LPath,
     tui::{
         cmds::window::{exec_grow, exec_shrink},
-        layout::RWPath,
-        pages::{logs::render_logs, termnav::render_termnav},
+        layout::{Layout, RWPath},
+        pages::{
+            logs::{handle_log_keypress, render_logs},
+            termnav::render_termnav,
+        },
         state::{AppEnv, AppState, InputMode},
     },
 };
@@ -91,6 +94,20 @@ impl Page {
             Self::Term(_) => "Term Analyzer".to_string(),
         }
     }
+
+    pub fn handle_keypress(&self, state: &mut AppState, key: &KeyEvent) -> Result<()> {
+        match self {
+            Page::Logs(_) => {
+                // Handle Log Input
+                handle_log_keypress(state, key)?;
+            }
+            _ => {
+                // Do Nothing
+            }
+        }
+
+        Ok(())
+    }
 }
 
 pub fn page_handle_keypress(state: &mut AppState, _: &AppEnv, key: &KeyEvent) -> Result<()> {
@@ -104,9 +121,7 @@ pub fn page_handle_keypress(state: &mut AppState, _: &AppEnv, key: &KeyEvent) ->
             state.mode = InputMode::Term(tstring.clone(), tstring, len);
         }
         (KeyCode::Char('m'), KeyModifiers::NONE) => {
-            // info!("Pressed 'm', opening menu");
             state.mode = InputMode::Menu(0);
-            // info!("Pressed state.mode now {:?}", state.mode);
         }
         (KeyCode::Tab, KeyModifiers::NONE) => {
             state.cycle_focus(&true)?;
@@ -121,8 +136,15 @@ pub fn page_handle_keypress(state: &mut AppState, _: &AppEnv, key: &KeyEvent) ->
             exec_shrink(state, 1)?;
         }
         _ => {
-            // Do Nothing
-            // info!("Pressed {key:?}");
+            let page = state.selected_window()?;
+            match page {
+                Layout::Window(page, _, _) => {
+                    page.handle_keypress(state, key)?;
+                }
+                Layout::Split(_, _, _, _) => {
+                    // Do Nothing
+                }
+            }
         }
     }
 
