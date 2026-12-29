@@ -29,7 +29,7 @@ fn page_from_index(index: usize) -> Result<Page> {
     match index {
         0 => Ok(Page::Help),
         1 => Ok(Page::Logs(LogFilter::new())),
-        2 => Ok(Page::Hist),
+        2 => Ok(Page::Hist(0)),
         3 => Ok(Page::Term(LPath::End)),
         _ => bail!("Menu index out of bounds: {index}"),
     }

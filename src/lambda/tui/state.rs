@@ -155,6 +155,7 @@ impl AppState {
 
     pub fn update(&mut self, term: &Term) -> Result<()> {
         self.term = term.clone();
+        self.append_to_history(term.clone());
 
         Ok(())
     }
@@ -213,8 +214,33 @@ impl AppState {
         Ok(())
     }
 
-    pub fn selected_window(&self) -> Result<Layout> {
+    pub fn focused_window(&self) -> Result<Layout> {
         Ok(self.lfocus.reverse().extract(&self.layout)?.clone())
+    }
+
+    pub fn focused_page(&self) -> Result<Page> {
+        match self.focused_window()? {
+            Layout::Window(page, _, _) => Ok(page.clone()),
+            Layout::Split(d, s, _, _) => {
+                bail!("Not focused on a page, focused on {d:?}:{s}");
+            }
+        }
+    }
+
+    pub fn focus_page_offsets(&self) -> Result<(usize, usize)> {
+        match self.focused_window()? {
+            Layout::Window(_, r, c) => Ok((r, c)),
+            Layout::Split(d, s, _, _) => bail!("Not focused on a page, focused on {d:?}:{s}"),
+        }
+    }
+
+    pub fn replace_focus_page(&mut self, page: &Page) -> Result<()> {
+        let (roff, coff) = self.focus_page_offsets()?;
+
+        let win = Layout::Window(page.clone(), roff, coff);
+        self.layout = self.layout.replace_at(&self.lfocus, &win)?;
+
+        Ok(())
     }
 
     pub fn clear_status(&mut self) {
@@ -254,5 +280,51 @@ impl AppState {
         self.lfocus = path;
 
         Ok(())
+    }
+
+    pub fn hist_move_up(&mut self, start: usize, amount: usize) -> usize {
+        if start > amount { start - amount } else { 0 }
+    }
+
+    pub fn hist_move_down(&mut self, start: usize, amount: usize) -> usize {
+        let len = self.hist.len();
+        if start + amount < len {
+            start + amount
+        } else {
+            len - 1
+        }
+    }
+
+    pub fn hist_at(&self, index: usize) -> Option<Term> {
+        let len = self.hist.len();
+
+        if index < len {
+            Some(self.hist[(len - index) - 1].clone())
+        } else {
+            None
+        }
+    }
+
+    pub fn delete_history(&mut self, index: usize) -> Option<usize> {
+        if self.hist.len() == 0 {
+            None
+        } else if index < self.hist.len() {
+            self.hist.remove(index);
+            if index < self.hist.len() {
+                Some(index)
+            } else {
+                if self.hist.len() == 0 {
+                    None
+                } else {
+                    Some(self.hist.len() - 1)
+                }
+            }
+        } else {
+            Some(self.hist.len() - 1)
+        }
+    }
+
+    pub fn append_to_history(&mut self, term: Term) {
+        self.hist.push(term);
     }
 }

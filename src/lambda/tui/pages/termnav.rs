@@ -3,7 +3,6 @@
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 use color_eyre::eyre::Result;
-use log::info;
 use ratatui::{
     Frame,
     layout::Rect,
@@ -27,9 +26,14 @@ pub fn render_termnav(
 }
 
 #[derive(Clone, Debug)]
+enum TermStatus {
+    Normal,
+}
+
+#[derive(Clone, Debug)]
 struct TermExpr {
+    status: TermStatus,
     width: u16,
-    height: u16,
     term: Term,
 }
 
@@ -55,28 +59,28 @@ impl TermLayout {
         // Set up initial
         let term_expr = match term {
             Term::Var(_) => TermExpr {
+                status: TermStatus::Normal,
                 width: 1,
-                height: 1,
                 term: term.clone(),
             },
             Term::Name(_) => TermExpr {
+                status: TermStatus::Normal,
                 width: 1,
-                height: 1,
                 term: term.clone(),
             },
             Term::Abs(_, b) => {
                 let width = 3 + format!("{b}").chars().count() as u16;
                 TermExpr {
+                    status: TermStatus::Normal,
                     width,
-                    height: 3,
                     term: term.clone(),
                 }
             }
             Term::Appl(_, _) => {
                 let width = 2 + format!("{term}").chars().count() as u16;
                 TermExpr {
+                    status: TermStatus::Normal,
                     width,
-                    height: 3,
                     term: term.clone(),
                 }
             }
@@ -95,8 +99,6 @@ fn render_layout(
     block: Block,
     focus: &LPath,
 ) -> Result<()> {
-    let rpath = focus.reverse();
-
     frame.render_widget(Clear, *rect);
     frame.render_widget(Paragraph::new("").block(block), *rect);
     let mut row = 0;
@@ -104,12 +106,13 @@ fn render_layout(
 
     for v in &layout.vec {
         // TODO: Organize row. Loop through and gather info, then layout the widgets
+        let y = 3 + 1 + 3 * row;
+
         for t in v {
             let tstring = format!(" {} ", t.term);
-            info!("Render {tstring}");
+            // info!("Render {tstring}");
 
             let x = rect.x + (rect.width - tstring.chars().count() as u16) / 2;
-            let y = 3 + 1 + 3 * row;
 
             let block = Block::new()
                 .borders(Borders::ALL)

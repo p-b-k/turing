@@ -24,7 +24,7 @@ pub fn get_window_commands() -> Vec<Command> {
                 Ok(())
             }),
 
-            apt: Box::new(|state: &AppState| match &state.selected_window() {
+            apt: Box::new(|state: &AppState| match &state.focused_window() {
                 Ok(Layout::Window(_, _, _)) => Ok(true),
                 Ok(Layout::Split(_, _, _, _)) => Ok(false),
                 Err(e) => bail!("{e}"),
@@ -38,7 +38,7 @@ pub fn get_window_commands() -> Vec<Command> {
                 Ok(())
             }),
 
-            apt: Box::new(|state: &AppState| match &state.selected_window() {
+            apt: Box::new(|state: &AppState| match &state.focused_window() {
                 Ok(Layout::Window(_, _, _)) => Ok(true),
                 Ok(Layout::Split(_, _, _, _)) => Ok(false),
                 Err(e) => bail!("{e}"),
@@ -52,7 +52,7 @@ pub fn get_window_commands() -> Vec<Command> {
                 Ok(())
             }),
 
-            apt: Box::new(|state: &AppState| match &state.selected_window() {
+            apt: Box::new(|state: &AppState| match &state.focused_window() {
                 Ok(Layout::Window(_, _, _)) => Ok(true),
                 Ok(Layout::Split(_, _, _, _)) => Ok(false),
                 Err(e) => bail!("{e}"),
@@ -67,7 +67,7 @@ pub fn get_window_commands() -> Vec<Command> {
                 Ok(())
             }),
 
-            apt: Box::new(|state: &AppState| match &state.selected_window() {
+            apt: Box::new(|state: &AppState| match &state.focused_window() {
                 Ok(Layout::Window(_, _, _)) => Ok(true),
                 Ok(Layout::Split(_, _, _, _)) => Ok(false),
                 Err(e) => bail!("{e}"),
@@ -82,7 +82,7 @@ pub fn get_window_commands() -> Vec<Command> {
                 Ok(())
             }),
 
-            apt: Box::new(|state: &AppState| match &state.selected_window() {
+            apt: Box::new(|state: &AppState| match &state.focused_window() {
                 Ok(Layout::Window(_, _, _)) => Ok(true),
                 Ok(Layout::Split(_, _, _, _)) => Ok(false),
                 Err(e) => bail!("{e}"),
@@ -121,7 +121,7 @@ fn parse_open(state: &AppState, line: &String) -> Result<SplitParam> {
 
 fn exec_open(state: &mut AppState, param: SplitParam) -> Result<()> {
     // Split Window
-    let current_page = &state.selected_window()?;
+    let current_page = &state.focused_window()?;
     let new_split = Layout::Split(
         param.dir,
         param.size,

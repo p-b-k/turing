@@ -18,6 +18,7 @@ use crate::lambda::{
         cmds::window::{exec_grow, exec_shrink},
         layout::{Layout, RWPath},
         pages::{
+            history::{handle_hist_keypress, render_history},
             logs::{handle_log_keypress, render_logs},
             termnav::render_termnav,
         },
@@ -46,7 +47,7 @@ impl LogFilter {
 pub enum Page {
     Help,
     Logs(LogFilter),
-    Hist,
+    Hist(usize),
     Term(LPath),
 }
 
@@ -77,6 +78,7 @@ impl Page {
         match self {
             Self::Logs(filter) => render_logs(state, frame, &rect, block, filter),
             Self::Term(focus) => render_termnav(state, frame, &rect, block, focus),
+            Self::Hist(index) => render_history(state, frame, &rect, block, *index),
             _ => {
                 let graph = Paragraph::new(format!("Page rendering not implemented: {self:?}"))
                     .block(block);
@@ -90,7 +92,7 @@ impl Page {
         match self {
             Self::Help => "Help".to_string(),
             Self::Logs(f) => format!("Logs [{:?}]", f.level),
-            Self::Hist => "History".to_string(),
+            Self::Hist(_) => "History".to_string(),
             Self::Term(_) => "Term Analyzer".to_string(),
         }
     }
@@ -98,8 +100,10 @@ impl Page {
     pub fn handle_keypress(&self, state: &mut AppState, key: &KeyEvent) -> Result<()> {
         match self {
             Page::Logs(_) => {
-                // Handle Log Input
                 handle_log_keypress(state, key)?;
+            }
+            Page::Hist(index) => {
+                handle_hist_keypress(state, *index, key)?;
             }
             _ => {
                 // Do Nothing
@@ -121,7 +125,17 @@ pub fn page_handle_keypress(state: &mut AppState, _: &AppEnv, key: &KeyEvent) ->
             state.mode = InputMode::Term(tstring.clone(), tstring, len);
         }
         (KeyCode::Char('m'), KeyModifiers::NONE) => {
-            state.mode = InputMode::Menu(0);
+            if let Layout::Window(p, _, _) = state.focused_window()? {
+                let index = match p {
+                    Page::Help => 0,
+                    Page::Logs(_) => 1,
+                    Page::Hist(_) => 2,
+                    Page::Term(_) => 3,
+                };
+                state.mode = InputMode::Menu(index);
+            } else {
+                bail!("Can't get here");
+            }
         }
         (KeyCode::Tab, KeyModifiers::NONE) => {
             state.cycle_focus(&true)?;
@@ -136,7 +150,7 @@ pub fn page_handle_keypress(state: &mut AppState, _: &AppEnv, key: &KeyEvent) ->
             exec_shrink(state, 1)?;
         }
         _ => {
-            let page = state.selected_window()?;
+            let page = state.focused_window()?;
             match page {
                 Layout::Window(page, _, _) => {
                     page.handle_keypress(state, key)?;
@@ -155,7 +169,7 @@ pub fn parse_page_def(_: &AppState, tokens: &Vec<&str>) -> Result<(Page, usize)>
     match tokens[0].to_lowercase().as_str() {
         "help" => Ok((Page::Help, 1)),
         "logs" => Ok((Page::Logs(LogFilter::new()), 1)),
-        "hist" => Ok((Page::Hist, 1)),
+        "hist" => Ok((Page::Hist(0), 1)),
         "term" => Ok((Page::Term(LPath::End), 1)),
         _ => bail!("parse_page_def: undefined page type: {}", tokens[0]),
     }

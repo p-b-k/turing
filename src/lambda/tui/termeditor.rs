@@ -12,8 +12,6 @@ use ratatui::{
     widgets::{Block, BorderType, Borders, Clear, Padding, Paragraph},
 };
 
-use log::debug;
-
 use crate::lambda::{
     path::{LPath, RPath},
     term::{LAMBDA_CHAR, Term},
@@ -49,7 +47,7 @@ pub fn render_term_window(state: &AppState, frame: &mut Frame, rect: &Rect) -> R
                 }
             }
 
-            let line = if cursor.len() == 0 {
+            let line = if cursor.chars().count() == 0 {
                 Line::from(vec![
                     Span::raw(sofar),
                     Span::styled(
@@ -392,10 +390,10 @@ pub fn term_handle_keypress(
                 state.mode = InputMode::Page;
             }
             KeyCode::Left => {
-                state.mode = term_move_left(orig, sofar, 1)?;
+                state.mode = term_move_left(orig, sofar, index, 1)?;
             }
             KeyCode::Right => {
-                state.mode = term_move_right(orig, sofar, 1)?;
+                state.mode = term_move_right(orig, sofar, index, 1)?;
             }
             KeyCode::Delete => {
                 if index < sofar.chars().count() {
@@ -426,7 +424,6 @@ pub fn term_handle_keypress(
             }
             _ => {
                 // Do Nothing
-                debug!("Pressed {} in term editor", key.code);
             }
         }
     } else if key.modifiers == KeyModifiers::SHIFT {
@@ -446,13 +443,13 @@ pub fn term_handle_keypress(
                 state.mode = InputMode::Term(orig.clone(), sofar.clone(), 0);
             }
             KeyCode::Char('e') => {
-                state.mode = InputMode::Term(orig.clone(), sofar.clone(), sofar.len());
+                state.mode = InputMode::Term(orig.clone(), sofar.clone(), sofar.chars().count());
             }
             KeyCode::Char('b') => {
-                state.mode = term_move_left(orig, sofar, 1)?;
+                state.mode = term_move_left(orig, sofar, index, 1)?;
             }
             KeyCode::Char('f') => {
-                term_move_right(orig, sofar, 1)?;
+                state.mode = term_move_right(orig, sofar, index, 1)?;
             }
             _ => {
                 // Do Nothing
@@ -500,22 +497,29 @@ fn delete_from(orig: &String, source: &String, index: usize) -> Result<InputMode
     Ok(InputMode::Term(orig.clone(), out, new_index))
 }
 
-fn term_move_left(orig: &String, sofar: &String, index: usize) -> Result<InputMode> {
-    if index == 0 {
-        Ok(InputMode::Term(orig.clone(), sofar.clone(), index))
+fn term_move_left(orig: &String, sofar: &String, index: usize, amount: usize) -> Result<InputMode> {
+    let mode = if amount > index {
+        InputMode::Term(orig.clone(), sofar.clone(), 0)
     } else {
-        Ok(InputMode::Term(orig.clone(), sofar.clone(), index - 1))
-    }
+        InputMode::Term(orig.clone(), sofar.clone(), index - amount)
+    };
+
+    Ok(mode)
 }
 
-fn term_move_right(orig: &String, sofar: &String, index: usize) -> Result<InputMode> {
-    if index < sofar.chars().count() {
-        Ok(InputMode::Term(orig.clone(), sofar.clone(), index + 1))
+fn term_move_right(
+    orig: &String,
+    sofar: &String,
+    index: usize,
+    amount: usize,
+) -> Result<InputMode> {
+    let len = sofar.chars().count();
+
+    let mode = if (index + amount) < len {
+        InputMode::Term(orig.clone(), sofar.clone(), index + amount)
     } else {
-        Ok(InputMode::Term(
-            orig.clone(),
-            sofar.clone(),
-            sofar.chars().count(),
-        ))
-    }
+        InputMode::Term(orig.clone(), sofar.clone(), len)
+    };
+
+    Ok(mode)
 }

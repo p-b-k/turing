@@ -22,7 +22,7 @@ pub fn get_log_commands() -> Vec<Command> {
                 Ok(())
             }),
 
-            apt: Box::new(|state: &AppState| match &state.selected_window() {
+            apt: Box::new(|state: &AppState| match &state.focused_window() {
                 Ok(Layout::Window(Page::Logs(_), _, _)) => Ok(true),
                 Ok(Layout::Window(_, _, _)) => Ok(false),
                 Ok(Layout::Split(_, _, _, _)) => Ok(false),
@@ -38,7 +38,7 @@ pub fn get_log_commands() -> Vec<Command> {
                 Ok(())
             }),
 
-            apt: Box::new(|state: &AppState| match &state.selected_window() {
+            apt: Box::new(|state: &AppState| match &state.focused_window() {
                 Ok(Layout::Window(Page::Logs(_), _, _)) => Ok(true),
                 Ok(Layout::Window(_, _, _)) => Ok(false),
                 Ok(Layout::Split(_, _, _, _)) => Ok(false),
@@ -50,7 +50,7 @@ pub fn get_log_commands() -> Vec<Command> {
             desc: "clean out the logs".to_string(),
             func: Box::new(|_, state: &mut AppState| state.clear_logs()),
 
-            apt: Box::new(|state: &AppState| match &state.selected_window() {
+            apt: Box::new(|state: &AppState| match &state.focused_window() {
                 Ok(Layout::Window(Page::Logs(_), _, _)) => Ok(true),
                 Ok(Layout::Window(_, _, _)) => Ok(false),
                 Ok(Layout::Split(_, _, _, _)) => Ok(false),
@@ -76,7 +76,7 @@ fn parse_level(_: &AppState, line: &String) -> Result<Level> {
 }
 
 fn exec_level(state: &mut AppState, param: Level) -> Result<()> {
-    let new_page = match state.selected_window()? {
+    let new_page = match state.focused_window()? {
         Layout::Window(Page::Logs(filter), roff, coff) => {
             let filter = LogFilter {
                 level: param,
@@ -88,10 +88,10 @@ fn exec_level(state: &mut AppState, param: Level) -> Result<()> {
         _ => bail!("exec_level: apt failure, incorrect context"),
     };
 
-    // info!("old page = {:?}", state.selected_window()?);
+    // info!("old page = {:?}", state.focused_window()?);
     // info!("new page = {new_page:?}");
     state.layout = state.layout.replace_at(&state.lfocus, &new_page)?;
-    // info!("now page = {:?}", state.selected_window()?);
+    // info!("now page = {:?}", state.focused_window()?);
 
     Ok(())
 }
