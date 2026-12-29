@@ -86,13 +86,8 @@ impl InputMode {
 pub struct AppConfig {
     pub main_bg: Color,
     pub main_fg: Color,
-    pub menu_hl: Color,
-    pub menu_bd: Color,
+    pub main_hl: Color,
     pub term_hl: Color,
-    pub beta_bg: Color,
-    pub beta_fg: Color,
-    pub beta_hl: Color,
-    pub beta_vl: Color,
 }
 
 impl AppConfig {
@@ -100,13 +95,8 @@ impl AppConfig {
         AppConfig {
             main_bg: Color::Rgb(43, 0, 21),
             main_fg: Color::Rgb(255, 225, 155),
-            menu_hl: Color::LightGreen,
-            menu_bd: Color::LightGreen,
+            main_hl: Color::LightGreen,
             term_hl: Color::LightBlue,
-            beta_bg: Color::Rgb(42, 0, 21),
-            beta_fg: Color::Rgb(155, 155, 55),
-            beta_hl: Color::Rgb(255, 255, 55),
-            beta_vl: Color::Rgb(0, 255, 0),
         }
     }
 }
@@ -282,11 +272,11 @@ impl AppState {
         Ok(())
     }
 
-    pub fn hist_move_up(&mut self, start: usize, amount: usize) -> usize {
+    pub fn hist_move_up(&mut self, amount: usize, start: usize) -> usize {
         if start > amount { start - amount } else { 0 }
     }
 
-    pub fn hist_move_down(&mut self, start: usize, amount: usize) -> usize {
+    pub fn hist_move_down(&mut self, amount: usize, start: usize) -> usize {
         let len = self.hist.len();
         if start + amount < len {
             start + amount

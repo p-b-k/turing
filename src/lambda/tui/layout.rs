@@ -133,7 +133,7 @@ impl Layout {
             // Render the specified page
             Self::Window(page, roff, coff) => {
                 let outline_color = if &rpath == wpath && state.mode == InputMode::Page {
-                    state.cfg.menu_hl
+                    state.cfg.main_hl
                 } else {
                     state.cfg.main_fg
                 };

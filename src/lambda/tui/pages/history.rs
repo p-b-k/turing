@@ -21,9 +21,8 @@ pub fn render_history(
     index: usize,
 ) -> Result<()> {
     let highlight = Style::default()
-        // .fg(Color::Rgb(43, 0, 21))
-        .bg(Color::Rgb(13, 0, 11))
-        .fg(Color::Rgb(83, 250, 171))
+        .bg(state.cfg.main_bg)
+        .fg(state.cfg.main_hl)
         .add_modifier(Modifier::BOLD);
     let mut list_state = ListState::default();
     list_state.select(Some(index));
