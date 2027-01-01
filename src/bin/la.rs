@@ -8,7 +8,7 @@ use std::{
     thread,
 };
 
-use color_eyre::eyre::Result;
+use color_eyre::eyre::{Result, bail};
 use ratatui::{
     DefaultTerminal, Frame,
     layout::{Constraint, Direction as RatDir, Layout as RatLay},
@@ -58,7 +58,9 @@ fn app(terminal: &mut DefaultTerminal) -> std::io::Result<()> {
 
     let mut env = AppEnv::new();
 
-    prepare_state(&mut state, &mut env);
+    if let Err(e) = prepare_state(&mut state, &mut env) {
+        panic!("Unable to prepare state: {e}");
+    }
 
     thread::spawn(move || start_logger(&log_writer));
 
@@ -160,14 +162,24 @@ fn prepare_session(state: &mut AppState) {
     state.term = Term::parse(DEMO_EXPR).unwrap().as_ref().clone();
     state.layout = Layout::Split(
         Direction::North,
-        10,
+        20,
         Box::new(Layout::Window(Page::Logs(filter), 0, 0)),
         Box::new(Layout::Window(Page::Term(LPath::End), 0, 0)),
     );
     state.lfocus = RWPath::Side(Box::new(RWPath::Start));
 }
 
-fn prepare_state(state: &mut AppState, env: &mut AppEnv) {
+fn incr(index: usize, max: usize, param: &str) -> Result<usize> {
+    let next = index + 1;
+
+    if next < max {
+        Ok(next)
+    } else {
+        bail!("missing argument to {param}")
+    }
+}
+
+fn prepare_state(state: &mut AppState, env: &mut AppEnv) -> Result<()> {
     // Prepare Command Registry
     prepare_session(state);
 
@@ -177,10 +189,45 @@ fn prepare_state(state: &mut AppState, env: &mut AppEnv) {
     // Process Arguments
     let args: Vec<String> = env::args().collect();
 
-    // TODO Read color overrides
+    // Read color overrides
+    let len = args.len();
+    let mut term: Option<Term> = None;
+    let mut index: usize = 1;
 
-    if args.len() > 1 {
-        let term = Term::parse(args[1].as_str()).unwrap();
-        state.term = term.as_ref().clone();
+    while index < len {
+        let next = args[index].as_str();
+        match next {
+            "--fg" => {
+                index = incr(index, len, "fg")?;
+                state.cfg.main_fg = args[index].parse()?;
+            }
+            "--bg" => {
+                index = incr(index, len, "bg")?;
+                state.cfg.main_bg = args[index].parse()?;
+            }
+            "--hl" => {
+                index = incr(index, len, "hl")?;
+                state.cfg.main_hl = args[index].parse()?;
+            }
+            _ => {
+                let new_t = Term::parse(next)?;
+                match term {
+                    Option::Some(t) => {
+                        bail!("Cannot set term to [{new_t}], it's already set to [{t}]");
+                    }
+                    Option::None => {
+                        term = Some(new_t.as_ref().clone());
+                    }
+                }
+            }
+        }
+
+        index = index + 1;
     }
+
+    if let Some(t) = term {
+        state.term = t.clone();
+    }
+
+    Ok(())
 }

@@ -119,6 +119,19 @@ impl RWPath {
         }
     }
 }
+//
+// let outline_color = if &rpath == wpath && (state.mode == InputMode::Page) {
+fn focus_outline(focus: bool, mode: &InputMode) -> bool {
+    if focus {
+        match mode {
+            InputMode::Page => true,
+            InputMode::Menu(_) => true,
+            _ => false,
+        }
+    } else {
+        false
+    }
+}
 
 impl Layout {
     pub fn render(
@@ -132,7 +145,7 @@ impl Layout {
         match self {
             // Render the specified page
             Self::Window(page, roff, coff) => {
-                let outline_color = if &rpath == wpath && state.mode == InputMode::Page {
+                let outline_color = if focus_outline(&rpath == wpath, &state.mode) {
                     state.cfg.main_hl
                 } else {
                     state.cfg.main_fg

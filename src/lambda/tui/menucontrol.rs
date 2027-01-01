@@ -53,10 +53,11 @@ pub fn render_menu_box(state: &AppState, frame: &mut Frame) -> Result<()> {
             rect.height = (MENU_NAMES.len() + 3) as u16;
 
             // debug!("render_menu_box: menu rect = {rect:?}");
-            let outline = Block::default()
+            let block = Block::default()
                 .bg(state.cfg.main_bg)
                 .borders(Borders::BOTTOM | Borders::RIGHT)
                 .border_type(BorderType::Rounded)
+                .border_style(Style::default().fg(state.cfg.main_hl))
                 .padding(Padding::new(1, 0, 1, 0));
             let highlight = Style::default().add_modifier(Modifier::BOLD);
             let mut list_state = ListState::default();
@@ -70,7 +71,7 @@ pub fn render_menu_box(state: &AppState, frame: &mut Frame) -> Result<()> {
 
             let select_indicator = MENU_ARROW;
             let list = List::new(menu_items)
-                .block(outline)
+                .block(block)
                 .highlight_symbol(select_indicator)
                 .highlight_style(highlight);
 

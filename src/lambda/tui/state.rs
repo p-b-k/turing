@@ -93,9 +93,11 @@ pub struct AppConfig {
 impl AppConfig {
     pub fn default() -> AppConfig {
         AppConfig {
-            main_bg: Color::Rgb(43, 0, 21),
+            // main_bg: Color::Rgb(43, 0, 21),
+            main_bg: Color::Rgb(0, 18, 8),
             main_fg: Color::Rgb(255, 225, 155),
-            main_hl: Color::LightGreen,
+            // main_hl: Color::LightGreen,
+            main_hl: Color::Rgb(0, 255, 255),
             term_hl: Color::LightBlue,
         }
     }
