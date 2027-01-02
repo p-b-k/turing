@@ -93,6 +93,7 @@ pub fn cmd_handle_keypress(
 }
 
 fn execute_command(state: &mut AppState, env: &AppEnv, line: &str) -> Result<()> {
+    state.cmdhist.push(line.to_string());
     let (cmd_id, remainder) = split_cmd_line(line);
 
     trace!("execute_command, cmd_id = {cmd_id}");

@@ -126,6 +126,7 @@ pub struct AppState {
     pub hist: Vec<Term>,
     pub dict: Dictionary,
     pub status: StateStatus,
+    pub cmdhist: Vec<String>,
 }
 
 impl AppState {
@@ -140,6 +141,7 @@ impl AppState {
             hist: Vec::new(),
             dict: Dictionary::new(),
             status: StateStatus::Clean,
+            cmdhist: Vec::new(),
         };
 
         state
